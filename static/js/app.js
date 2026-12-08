@@ -21,6 +21,9 @@ const MENU = [
   { percorso: "impostazioni", etichetta: "Altro", titolo: "Impostazioni", icona: ICONE.altro },
 ];
 
+// Sotto-pagine: quale voce del menu resta evidenziata
+const SEZIONE_PADRE = { pianta: "piante", "pianta-modulo": "piante", specie: "piante" };
+
 // Legge l'hash: "#/piante/12" → { sezione: "piante", parametri: ["12"] }
 function leggiPercorso() {
   const parti = (location.hash.replace(/^#\/?/, "") || "oggi").split("/").filter(Boolean);
@@ -31,15 +34,18 @@ document.addEventListener("alpine:init", () => {
   const Alpine = window.Alpine;
 
   // Messaggi brevi in basso: $store.avviso.mostra("Salvato")
+  // "visibile" è separato da "testo": così il messaggio resta leggibile mentre sfuma.
   Alpine.store("avviso", {
     testo: "",
     tipo: "info",
+    visibile: false,
     _timer: null,
     mostra(testo, tipo = "info", durata = 3000) {
       this.testo = testo;
       this.tipo = tipo;
+      this.visibile = true;
       clearTimeout(this._timer);
-      this._timer = setTimeout(() => (this.testo = ""), durata);
+      this._timer = setTimeout(() => (this.visibile = false), durata);
     },
     errore(e) {
       this.mostra(e?.message || String(e), "errore", 5000);
@@ -101,7 +107,7 @@ document.addEventListener("alpine:init", () => {
       if (!contenitore) return;
       const { sezione, parametri } = leggiPercorso();
       const voce = MENU.find((m) => m.percorso === sezione);
-      this.sezione = sezione;
+      this.sezione = voce ? sezione : SEZIONE_PADRE[sezione] || sezione;
       this.titolo = voce ? voce.titolo : "Verde di Casa";
       Alpine.store("percorso").sezione = sezione;
       Alpine.store("percorso").parametri = parametri;

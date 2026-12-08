@@ -66,7 +66,7 @@
     </template>
 
     <!-- Messaggi brevi (avvisi ed errori) -->
-    <div class="avviso" x-show="$store.avviso.testo" x-transition.opacity
+    <div class="avviso" x-show="$store.avviso.visibile" x-transition.opacity
          :class="'avviso-' + $store.avviso.tipo" x-text="$store.avviso.testo" role="status"></div>
   </div>
 </body>

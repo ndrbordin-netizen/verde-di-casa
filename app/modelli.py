@@ -5,9 +5,9 @@ I valori "a scelta" (esposizione, distanza, ...) sono stringhe: i valori ammessi
 sono controllati dagli schemi Pydantic in app/schemi.py.
 """
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
-from sqlalchemy import JSON, Boolean, DateTime, Float, ForeignKey, Integer, String, Text
+from sqlalchemy import JSON, Boolean, Date, DateTime, Float, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
@@ -47,6 +47,12 @@ class Stanza(Base):
     note: Mapped[str | None] = mapped_column(Text)
     creata_il: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=adesso_utc)
 
+    piante: Mapped[list["Pianta"]] = relationship(back_populates="stanza")
+
+    @property
+    def numero_piante(self) -> int:
+        return sum(1 for p in self.piante if p.attiva)
+
 
 class CacheMeteo(Base):
     """Ultime previsioni scaricate da Open-Meteo, per non richiamarlo a ogni pagina."""
@@ -58,3 +64,88 @@ class CacheMeteo(Base):
     longitudine: Mapped[float] = mapped_column(Float)
     dati: Mapped[dict] = mapped_column(JSON)
     scaricato_il: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=adesso_utc)
+
+
+class Specie(Base):
+    """Scheda di cura di una specie. Una specie può essere usata da più piante.
+
+    Gli intervalli sono "di base": valgono per condizioni medie (luce adatta, umidità
+    normale, circa 20°C). Il motore delle cure li corregge in base alla casa reale.
+    """
+
+    __tablename__ = "specie"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    nome_comune: Mapped[str] = mapped_column(String(120))
+    nome_scientifico: Mapped[str | None] = mapped_column(String(160))
+    # catalogo | ai | manuale: da dove arriva la scheda
+    origine: Mapped[str] = mapped_column(String(10), default="manuale")
+    # Chiave nel catalogo iniziale (app/dati/catalogo_specie.json), se la scheda viene da lì
+    chiave_catalogo: Mapped[str | None] = mapped_column(String(60), unique=True)
+
+    # Luce: diretta | intensa | media | bassa
+    luce: Mapped[str] = mapped_column(String(10), default="media")
+    luce_note: Mapped[str | None] = mapped_column(Text)
+
+    # Acqua: giorni tra un'annaffiatura e l'altra, in estate e in inverno
+    acqua_estate_giorni: Mapped[int] = mapped_column(Integer, default=7)
+    acqua_inverno_giorni: Mapped[int] = mapped_column(Integer, default=14)
+    acqua_note: Mapped[str | None] = mapped_column(Text)
+
+    # Umidità dell'aria preferita: bassa | media | alta
+    umidita: Mapped[str] = mapped_column(String(10), default="media")
+    umidita_note: Mapped[str | None] = mapped_column(Text)
+
+    temperatura_minima: Mapped[float | None] = mapped_column(Float)
+
+    # Concime: ogni quanti giorni, e in quali stagioni (lista di "primavera", "estate", ...)
+    # Attenzione: niente default sulle colonne che possono essere vuote. SQLAlchemy userebbe
+    # il default anche quando il valore è None (= "non serve"). I default stanno negli schemi.
+    concime_giorni: Mapped[int | None] = mapped_column(Integer)
+    concime_stagioni: Mapped[list] = mapped_column(JSON, default=lambda: ["primavera", "estate"])
+    concime_note: Mapped[str | None] = mapped_column(Text)
+
+    # Rinvaso: ogni quanti mesi (vuoto = non serve, es. piante che muoiono dopo la fioritura)
+    rinvaso_mesi: Mapped[int | None] = mapped_column(Integer)
+    rinvaso_note: Mapped[str | None] = mapped_column(Text)
+
+    # Controllo generale (parassiti, foglie, terriccio): ogni quanti giorni
+    controllo_giorni: Mapped[int] = mapped_column(Integer, default=14)
+
+    # Tossicità per cani e gatti: True, False o None (non si sa)
+    tossica_animali: Mapped[bool | None] = mapped_column(Boolean)
+    tossicita_note: Mapped[str | None] = mapped_column(Text)
+
+    # Ciclo di vita ed eventi speciali: [{"titolo": ..., "descrizione": ...}]
+    ciclo_vita: Mapped[str | None] = mapped_column(Text)
+    eventi_speciali: Mapped[list] = mapped_column(JSON, default=list)
+
+    creata_il: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=adesso_utc)
+
+    piante: Mapped[list["Pianta"]] = relationship(back_populates="specie")
+
+    @property
+    def numero_piante(self) -> int:
+        return len(self.piante)
+
+
+class Pianta(Base):
+    __tablename__ = "piante"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    nome: Mapped[str] = mapped_column(String(80))
+    specie_id: Mapped[int] = mapped_column(ForeignKey("specie.id", ondelete="RESTRICT"))
+    # Se la stanza viene eliminata la pianta resta, senza stanza
+    stanza_id: Mapped[int | None] = mapped_column(ForeignKey("stanze.id", ondelete="SET NULL"))
+    data_acquisto: Mapped[date | None] = mapped_column(Date)
+    vaso_cm: Mapped[int | None] = mapped_column(Integer)  # diametro del vaso
+    terriccio: Mapped[str | None] = mapped_column(String(120))
+    note: Mapped[str | None] = mapped_column(Text)
+    # Nome del file della foto principale nella cartella foto (vedi app/servizi/foto.py)
+    foto: Mapped[str | None] = mapped_column(String(80))
+    # False = non più in casa (morta, regalata): resta nello storico ma senza promemoria
+    attiva: Mapped[bool] = mapped_column(Boolean, default=True)
+    creata_il: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=adesso_utc)
+
+    specie: Mapped[Specie] = relationship(back_populates="piante")
+    stanza: Mapped[Stanza | None] = relationship(back_populates="piante")

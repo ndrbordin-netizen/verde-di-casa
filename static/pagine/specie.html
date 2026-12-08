@@ -1,0 +1,120 @@
+<section x-data="paginaSpecie">
+  <template x-if="caricamento"><div class="centrato-piccolo"><div class="spinner"></div></div></template>
+
+  <template x-if="!caricamento && s">
+    <form @submit.prevent="salva">
+      <p class="testo-secondario piccolo" x-show="s.numero_piante > 1"
+         x-text="'Questa scheda è usata da ' + s.numero_piante + ' piante: le modifiche valgono per tutte.'"></p>
+
+      <div class="scheda">
+        <h2>Nome</h2>
+        <label for="s-nome">Nome comune</label>
+        <input id="s-nome" type="text" x-model="s.nome_comune" required maxlength="120">
+        <label for="s-sci">Nome scientifico</label>
+        <input id="s-sci" type="text" x-model="s.nome_scientifico" maxlength="160">
+      </div>
+
+      <div class="scheda">
+        <h2>☀️ Luce e 💧 acqua</h2>
+        <label for="s-luce">Luce</label>
+        <select id="s-luce" x-model="s.luce">
+          <template x-for="(nome, valore) in LUCE" :key="valore">
+            <option :value="valore" x-text="nome" :selected="s.luce === valore"></option>
+          </template>
+        </select>
+        <label for="s-luce-note">Note sulla luce</label>
+        <textarea id="s-luce-note" x-model="s.luce_note"></textarea>
+        <div class="campi-affiancati">
+          <div>
+            <label for="s-ae">Acqua in estate: ogni (giorni)</label>
+            <input id="s-ae" type="number" min="1" max="90" x-model="s.acqua_estate_giorni" required>
+          </div>
+          <div>
+            <label for="s-ai">In inverno: ogni (giorni)</label>
+            <input id="s-ai" type="number" min="1" max="120" x-model="s.acqua_inverno_giorni" required>
+          </div>
+        </div>
+        <label for="s-acqua-note">Note sull'acqua</label>
+        <textarea id="s-acqua-note" x-model="s.acqua_note"></textarea>
+      </div>
+
+      <div class="scheda">
+        <h2>🌫️ Umidità e 🌡️ temperatura</h2>
+        <label for="s-umid">Umidità preferita</label>
+        <select id="s-umid" x-model="s.umidita">
+          <template x-for="(nome, valore) in UMIDITA_SPECIE" :key="valore">
+            <option :value="valore" x-text="nome" :selected="s.umidita === valore"></option>
+          </template>
+        </select>
+        <label for="s-umid-note">Note sull'umidità</label>
+        <textarea id="s-umid-note" x-model="s.umidita_note"></textarea>
+        <label for="s-tmin">Temperatura minima (°C)</label>
+        <input id="s-tmin" type="number" step="0.5" min="-20" max="30" x-model="s.temperatura_minima">
+      </div>
+
+      <div class="scheda">
+        <h2>🧪 Concime, 🪴 rinvaso, controllo</h2>
+        <label class="riga interruttore"><input type="checkbox" x-model="senzaConcime"><span>Non serve concime</span></label>
+        <div x-show="!senzaConcime">
+          <label for="s-conc">Concime: ogni (giorni)</label>
+          <input id="s-conc" type="number" min="7" max="365" x-model="s.concime_giorni">
+          <label>Nelle stagioni</label>
+          <div class="scelte">
+            <template x-for="(nome, valore) in STAGIONI" :key="valore">
+              <label class="scelta piccolo" :class="{ scelto: s.concime_stagioni.includes(valore) }">
+                <input type="checkbox" :value="valore" x-model="s.concime_stagioni">
+                <span x-text="nome"></span>
+              </label>
+            </template>
+          </div>
+        </div>
+        <label for="s-conc-note">Note sul concime</label>
+        <textarea id="s-conc-note" x-model="s.concime_note"></textarea>
+
+        <label class="riga interruttore"><input type="checkbox" x-model="senzaRinvaso"><span>Non serve rinvasare</span></label>
+        <div x-show="!senzaRinvaso">
+          <label for="s-rinv">Rinvaso: circa ogni (mesi)</label>
+          <input id="s-rinv" type="number" min="6" max="120" x-model="s.rinvaso_mesi">
+        </div>
+        <label for="s-rinv-note">Note sul rinvaso</label>
+        <textarea id="s-rinv-note" x-model="s.rinvaso_note"></textarea>
+
+        <label for="s-contr">Controllo generale (parassiti, foglie): ogni (giorni)</label>
+        <input id="s-contr" type="number" min="3" max="90" x-model="s.controllo_giorni" required>
+      </div>
+
+      <div class="scheda">
+        <h2>🐾 Animali</h2>
+        <label for="s-tox">Tossica per cani e gatti?</label>
+        <select id="s-tox" x-model="tossica">
+          <option value="">Non lo so</option>
+          <option value="si">Sì</option>
+          <option value="no">No</option>
+        </select>
+        <label for="s-tox-note">Note</label>
+        <textarea id="s-tox-note" x-model="s.tossicita_note"></textarea>
+      </div>
+
+      <div class="scheda">
+        <h2>🔄 Ciclo di vita</h2>
+        <label for="s-ciclo">Descrizione</label>
+        <textarea id="s-ciclo" x-model="s.ciclo_vita"></textarea>
+        <label>Eventi speciali</label>
+        <template x-for="(ev, i) in s.eventi_speciali" :key="i">
+          <div class="evento-modifica">
+            <input type="text" x-model="ev.titolo" placeholder="Titolo (es. Fioritura)" maxlength="120">
+            <textarea x-model="ev.descrizione" placeholder="Cosa succede e cosa fare"></textarea>
+            <button class="bottone-testo" type="button" @click="rimuoviEvento(i)">Rimuovi</button>
+          </div>
+        </template>
+        <button class="bottone" type="button" @click="aggiungiEvento">+ Evento</button>
+      </div>
+
+      <div class="riga">
+        <button class="bottone primario" type="submit" :disabled="salvataggio"
+                x-text="salvataggio ? 'Salvataggio…' : 'Salva scheda'"></button>
+        <button class="bottone" type="button" @click="history.back()">Annulla</button>
+      </div>
+    </form>
+  </template>
+</section>

@@ -60,3 +60,34 @@ export function quando(iso) {
   if (n > 1) return `tra ${n} giorni`;
   return `in ritardo di ${-n} giorni`;
 }
+
+export const LUCE = {
+  diretta: "Sole diretto",
+  intensa: "Molta luce indiretta",
+  media: "Luce media",
+  bassa: "Poca luce",
+};
+export const UMIDITA_SPECIE = { bassa: "Bassa", media: "Media", alta: "Alta" };
+export const STAGIONI = { primavera: "Primavera", estate: "Estate", autunno: "Autunno", inverno: "Inverno" };
+
+// URL di una foto protetta; mini = miniatura per elenchi e griglie
+export function fotoUrl(nome, mini = false) {
+  if (!nome) return "";
+  return "/api/foto/" + (mini ? nome.replace(".jpg", "_mini.jpg") : nome);
+}
+
+// Attende `ms` dall'ultima chiamata prima di eseguire (per le ricerche mentre si scrive)
+export function rimanda(funzione, ms = 300) {
+  let timer;
+  return function (...argomenti) {
+    clearTimeout(timer);
+    timer = setTimeout(() => funzione.apply(this, argomenti), ms);
+  };
+}
+
+// Testo per la tossicità
+export function testoTossicita(valore) {
+  if (valore === true) return "Tossica per cani e gatti";
+  if (valore === false) return "Non tossica per cani e gatti";
+  return "Tossicità non nota";
+}

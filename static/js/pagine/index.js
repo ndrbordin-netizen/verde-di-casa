@@ -3,8 +3,16 @@
 
 import { paginaCasa } from "./casa.js";
 import { paginaImpostazioni } from "./impostazioni.js";
+import { paginaPianta } from "./pianta.js";
+import { paginaPiantaModulo } from "./pianta-modulo.js";
+import { paginaPiante } from "./piante.js";
+import { paginaSpecie } from "./specie.js";
 
 export function registraPagine(Alpine) {
   Alpine.data("paginaCasa", paginaCasa);
   Alpine.data("paginaImpostazioni", paginaImpostazioni);
+  Alpine.data("paginaPiante", paginaPiante);
+  Alpine.data("paginaPiantaModulo", paginaPiantaModulo);
+  Alpine.data("paginaPianta", paginaPianta);
+  Alpine.data("paginaSpecie", paginaSpecie);
 }

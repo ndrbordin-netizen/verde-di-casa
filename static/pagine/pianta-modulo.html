@@ -1,0 +1,121 @@
+<section x-data="paginaPiantaModulo">
+  <template x-if="caricamento"><div class="centrato-piccolo"><div class="spinner"></div></div></template>
+
+  <!-- Passo 1: specie -->
+  <template x-if="!caricamento && passo === 'specie'">
+    <div class="scheda">
+      <h2>Che pianta è?</h2>
+      <label for="cerca-specie">Cerca per nome comune o scientifico</label>
+      <input id="cerca-specie" type="search" x-model="ricerca" @input="cercaRimandata()"
+             placeholder="Es. pothos, monstera, orchidea" autocomplete="off">
+      <ul class="lista" x-show="risultati.length">
+        <template x-for="r in risultati" :key="r.tipo + (r.specie_id || r.chiave)">
+          <li>
+            <button class="bottone-lista" @click="scegli(r)">
+              <strong x-text="r.nome_comune"></strong>
+              <span class="testo-secondario piccolo">
+                <em x-text="r.nome_scientifico"></em>
+                <span x-text="r.tipo === 'salvata' ? ' · già nelle tue schede' : ''"></span>
+              </span>
+            </button>
+          </li>
+        </template>
+      </ul>
+      <p class="testo-secondario piccolo" x-show="ricerca.trim() && !risultati.length">Nessuna specie trovata.</p>
+      <button class="bottone largo" @click="scriviAMano">Non la trovo: scrivo io la scheda</button>
+    </div>
+  </template>
+
+  <!-- Passo 1b: scheda essenziale scritta a mano -->
+  <template x-if="!caricamento && passo === 'manuale'">
+    <form class="scheda" @submit.prevent="salvaManuale">
+      <h2>Scheda della specie</h2>
+      <p class="testo-secondario piccolo">Bastano le informazioni principali: potrai completare la scheda in seguito.</p>
+      <label for="m-nome">Nome comune</label>
+      <input id="m-nome" type="text" x-model="manuale.nome_comune" required maxlength="120">
+      <label for="m-sci">Nome scientifico (facoltativo)</label>
+      <input id="m-sci" type="text" x-model="manuale.nome_scientifico" maxlength="160">
+      <label for="m-luce">Luce di cui ha bisogno</label>
+      <select id="m-luce" x-model="manuale.luce">
+        <template x-for="(nome, valore) in LUCE" :key="valore">
+          <option :value="valore" x-text="nome" :selected="manuale.luce === valore"></option>
+        </template>
+      </select>
+      <div class="campi-affiancati">
+        <div>
+          <label for="m-ae">Acqua in estate: ogni</label>
+          <input id="m-ae" type="number" min="1" max="90" x-model="manuale.acqua_estate_giorni" required>
+        </div>
+        <div>
+          <label for="m-ai">In inverno: ogni</label>
+          <input id="m-ai" type="number" min="1" max="120" x-model="manuale.acqua_inverno_giorni" required>
+        </div>
+      </div>
+      <p class="testo-secondario piccolo">Giorni tra un'annaffiatura e l'altra.</p>
+      <label for="m-tox">Tossica per cani e gatti?</label>
+      <select id="m-tox" x-model="manuale.tossica_animali">
+        <option value="">Non lo so</option>
+        <option value="si">Sì</option>
+        <option value="no">No</option>
+      </select>
+      <div class="riga" style="margin-top: 1rem">
+        <button class="bottone primario" type="submit">Continua</button>
+        <button class="bottone" type="button" @click="passo = 'specie'">Indietro</button>
+      </div>
+    </form>
+  </template>
+
+  <!-- Passo 2: dati della pianta -->
+  <template x-if="!caricamento && passo === 'dati'">
+    <form class="scheda" @submit.prevent="salva">
+      <div class="riga-spaziata">
+        <div>
+          <span class="testo-secondario piccolo">Specie</span><br>
+          <strong x-text="specieScelta && specieScelta.nome_comune"></strong>
+        </div>
+        <button class="bottone-testo" type="button" @click="passo = 'specie'">Cambia</button>
+      </div>
+
+      <label for="p-nome">Nome della pianta</label>
+      <input id="p-nome" type="text" x-model="pianta.nome" required maxlength="80" placeholder="Es. Pothos della cucina">
+
+      <label for="p-stanza">Stanza</label>
+      <select id="p-stanza" x-model="pianta.stanza_id">
+        <option value="">Nessuna stanza</option>
+        <template x-for="s in stanze" :key="s.id">
+          <option :value="s.id" x-text="s.nome" :selected="pianta.stanza_id == s.id"></option>
+        </template>
+      </select>
+      <p class="testo-secondario piccolo" x-show="!stanze.length">
+        Nessuna stanza: aggiungile da <a href="#/casa">Casa</a> per avere cure su misura.
+      </p>
+
+      <div class="campi-affiancati">
+        <div>
+          <label for="p-data">Acquistata il</label>
+          <input id="p-data" type="date" x-model="pianta.data_acquisto">
+        </div>
+        <div>
+          <label for="p-vaso">Vaso (cm di diametro)</label>
+          <input id="p-vaso" type="number" min="1" max="300" x-model="pianta.vaso_cm" inputmode="numeric">
+        </div>
+      </div>
+
+      <label for="p-terra">Terriccio</label>
+      <input id="p-terra" type="text" x-model="pianta.terriccio" maxlength="120" placeholder="Es. universale con perlite">
+
+      <label for="p-note">Note</label>
+      <textarea id="p-note" x-model="pianta.note"></textarea>
+
+      <label for="p-foto" x-text="idPianta ? 'Nuova foto principale (facoltativa)' : 'Foto (facoltativa)'"></label>
+      <input id="p-foto" type="file" accept="image/*" @change="sceltaFoto">
+      <img x-show="anteprimaFoto" :src="anteprimaFoto" alt="Anteprima" class="anteprima-foto">
+
+      <div class="riga" style="margin-top: 1rem">
+        <button class="bottone primario" type="submit" :disabled="salvataggio"
+                x-text="salvataggio ? 'Salvataggio…' : 'Salva'"></button>
+        <button class="bottone" type="button" @click="annulla">Annulla</button>
+      </div>
+    </form>
+  </template>
+</section>

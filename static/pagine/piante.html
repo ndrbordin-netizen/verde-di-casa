@@ -1,6 +1,46 @@
-<section>
-  <div class="vuoto">
-    <p>Qui troverai le tue piante.</p>
-    <p class="testo-secondario">In arrivo nei prossimi moduli.</p>
+<section x-data="paginaPiante">
+  <div class="riga-spaziata" style="margin-bottom: 0.75rem">
+    <span class="testo-secondario" x-text="piante.length === 1 ? '1 pianta' : piante.length + ' piante'"></span>
+    <a class="bottone primario" href="#/pianta-modulo">+ Pianta</a>
   </div>
+
+  <!-- Filtro per stanza -->
+  <div class="filtri" x-show="stanze.length">
+    <button class="filtro" :class="{ scelto: filtroStanza === 'tutte' }" @click="filtroStanza = 'tutte'">Tutte</button>
+    <template x-for="s in stanze" :key="s.id">
+      <button class="filtro" :class="{ scelto: filtroStanza === s.id }" @click="filtroStanza = s.id" x-text="s.nome"></button>
+    </template>
+    <button class="filtro" :class="{ scelto: filtroStanza === 'senza' }" @click="filtroStanza = 'senza'">Senza stanza</button>
+  </div>
+
+  <template x-if="caricamento"><div class="centrato-piccolo"><div class="spinner"></div></div></template>
+
+  <template x-if="!caricamento && !piante.length">
+    <div class="vuoto">
+      <p>Non hai ancora aggiunto piante.</p>
+      <a class="bottone primario" href="#/pianta-modulo">Aggiungi la prima</a>
+    </div>
+  </template>
+
+  <div class="griglia-piante">
+    <template x-for="p in pianteFiltrate" :key="p.id">
+      <a class="scheda-pianta" :href="'#/pianta/' + p.id" :class="{ inattiva: !p.attiva }">
+        <div class="foto-quadrata">
+          <template x-if="p.foto"><img :src="fotoUrl(p.foto, true)" :alt="p.nome" loading="lazy"></template>
+          <template x-if="!p.foto"><span class="segnaposto-foto" aria-hidden="true">🌿</span></template>
+        </div>
+        <div class="testo-scheda">
+          <strong x-text="p.nome"></strong>
+          <span class="testo-secondario piccolo" x-text="p.specie.nome_comune"></span>
+          <span class="testo-secondario piccolo" x-text="p.stanza ? p.stanza.nome : 'Senza stanza'"></span>
+          <span class="etichetta" x-show="!p.attiva">Non più in casa</span>
+        </div>
+      </a>
+    </template>
+  </div>
+
+  <label class="riga interruttore" style="margin-top: 1rem">
+    <input type="checkbox" x-model="mostraTutte" @change="carica()">
+    <span class="testo-secondario">Mostra anche le piante non più in casa</span>
+  </label>
 </section>

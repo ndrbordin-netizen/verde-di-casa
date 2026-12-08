@@ -1,0 +1,117 @@
+<section x-data="paginaPianta">
+  <template x-if="caricamento"><div class="centrato-piccolo"><div class="spinner"></div></div></template>
+
+  <template x-if="!caricamento && pianta">
+    <div>
+      <!-- Foto principale -->
+      <div class="foto-principale">
+        <template x-if="pianta.foto"><img :src="fotoUrl(pianta.foto)" :alt="pianta.nome"></template>
+        <template x-if="!pianta.foto"><span class="segnaposto-foto grande" aria-hidden="true">🌿</span></template>
+        <label class="bottone bottone-su-foto">
+          <span x-text="caricamentoFoto ? 'Caricamento…' : (pianta.foto ? 'Cambia foto' : 'Aggiungi foto')"></span>
+          <input type="file" accept="image/*" @change="cambiaFoto" hidden>
+        </label>
+      </div>
+
+      <!-- Dati -->
+      <div class="scheda">
+        <div class="riga-spaziata">
+          <div>
+            <h2 x-text="pianta.nome" style="margin-bottom: 0.15rem"></h2>
+            <span class="testo-secondario">
+              <span x-text="specie.nome_comune"></span>
+              <em x-show="specie.nome_scientifico" x-text="'· ' + specie.nome_scientifico"></em>
+            </span>
+          </div>
+          <a class="bottone" :href="'#/pianta-modulo/' + pianta.id">Modifica</a>
+        </div>
+        <span class="etichetta grave" x-show="specie.tossica_animali === true" style="margin-top: 0.5rem">Tossica per animali</span>
+        <span class="etichetta" x-show="!pianta.attiva" style="margin-top: 0.5rem">Non più in casa</span>
+
+        <dl class="dati">
+          <dt>Stanza</dt>
+          <dd>
+            <template x-if="pianta.stanza">
+              <span x-text="pianta.stanza.nome + ' (esposta a ' + ESPOSIZIONI[pianta.stanza.esposizione] + ')'"></span>
+            </template>
+            <template x-if="!pianta.stanza"><span class="testo-secondario">Nessuna</span></template>
+          </dd>
+          <dt x-show="pianta.data_acquisto">Acquistata il</dt>
+          <dd x-show="pianta.data_acquisto" x-text="dataLunga(pianta.data_acquisto)"></dd>
+          <dt x-show="pianta.vaso_cm">Vaso</dt>
+          <dd x-show="pianta.vaso_cm" x-text="pianta.vaso_cm + ' cm'"></dd>
+          <dt x-show="pianta.terriccio">Terriccio</dt>
+          <dd x-show="pianta.terriccio" x-text="pianta.terriccio"></dd>
+        </dl>
+        <p x-show="pianta.note" x-text="pianta.note" class="note-pianta"></p>
+      </div>
+
+      <!-- Scheda della specie -->
+      <div class="scheda">
+        <div class="riga-spaziata">
+          <h2>Scheda di cura</h2>
+          <a class="bottone" :href="'#/specie/' + specie.id">Modifica</a>
+        </div>
+        <p class="testo-secondario piccolo" x-show="specie.origine === 'catalogo'">Dal catalogo dell'app.</p>
+        <p class="testo-secondario piccolo" x-show="specie.origine === 'ai'">Proposta dall'AI e confermata da te.</p>
+
+        <div class="voce-cura">
+          <h3>☀️ Luce</h3>
+          <p><strong x-text="LUCE[specie.luce]"></strong></p>
+          <p class="testo-secondario" x-show="specie.luce_note" x-text="specie.luce_note"></p>
+        </div>
+        <div class="voce-cura">
+          <h3>💧 Acqua</h3>
+          <p>In estate ogni <strong x-text="specie.acqua_estate_giorni"></strong> giorni,
+             in inverno ogni <strong x-text="specie.acqua_inverno_giorni"></strong> giorni
+             <span class="testo-secondario piccolo">(valori di base, corretti dall'app per la tua casa)</span>.</p>
+          <p class="testo-secondario" x-show="specie.acqua_note" x-text="specie.acqua_note"></p>
+        </div>
+        <div class="voce-cura">
+          <h3>🌫️ Umidità</h3>
+          <p><strong x-text="UMIDITA_SPECIE[specie.umidita]"></strong></p>
+          <p class="testo-secondario" x-show="specie.umidita_note" x-text="specie.umidita_note"></p>
+        </div>
+        <div class="voce-cura" x-show="specie.temperatura_minima !== null">
+          <h3>🌡️ Temperatura minima</h3>
+          <p><strong x-text="specie.temperatura_minima + '°C'"></strong></p>
+        </div>
+        <div class="voce-cura">
+          <h3>🧪 Concime</h3>
+          <p x-show="specie.concime_giorni">Ogni <strong x-text="specie.concime_giorni"></strong> giorni in
+             <span x-text="testoStagioni(specie.concime_stagioni)"></span>.</p>
+          <p x-show="!specie.concime_giorni">Non serve.</p>
+          <p class="testo-secondario" x-show="specie.concime_note" x-text="specie.concime_note"></p>
+        </div>
+        <div class="voce-cura">
+          <h3>🪴 Rinvaso</h3>
+          <p x-show="specie.rinvaso_mesi">Circa ogni <strong x-text="specie.rinvaso_mesi"></strong> mesi, in primavera.</p>
+          <p x-show="!specie.rinvaso_mesi">Non necessario.</p>
+          <p class="testo-secondario" x-show="specie.rinvaso_note" x-text="specie.rinvaso_note"></p>
+        </div>
+        <div class="voce-cura">
+          <h3>🐾 Animali</h3>
+          <p><strong x-text="testoTossicita(specie.tossica_animali)"></strong></p>
+          <p class="testo-secondario" x-show="specie.tossicita_note" x-text="specie.tossicita_note"></p>
+        </div>
+        <div class="voce-cura" x-show="specie.ciclo_vita || specie.eventi_speciali.length">
+          <h3>🔄 Ciclo di vita</h3>
+          <p x-show="specie.ciclo_vita" x-text="specie.ciclo_vita"></p>
+          <template x-for="ev in specie.eventi_speciali" :key="ev.titolo">
+            <div class="evento-speciale">
+              <strong x-text="ev.titolo"></strong>
+              <p x-text="ev.descrizione"></p>
+            </div>
+          </template>
+        </div>
+      </div>
+
+      <!-- Azioni -->
+      <div class="riga">
+        <button class="bottone" @click="cambiaStato"
+                x-text="pianta.attiva ? 'Non è più in casa' : 'È di nuovo in casa'"></button>
+        <button class="bottone pericolo" @click="elimina">Elimina</button>
+      </div>
+    </div>
+  </template>
+</section>

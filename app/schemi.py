@@ -1,6 +1,6 @@
 """Schemi Pydantic delle API: validano i dati in ingresso e definiscono quelli in uscita."""
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -60,3 +60,102 @@ class StanzaOut(StanzaIn):
     id: int
     creata_il: datetime
     numero_piante: int = 0
+
+
+# --- Specie ---
+
+Luce = Literal["diretta", "intensa", "media", "bassa"]
+UmiditaSpecie = Literal["bassa", "media", "alta"]
+NomeStagione = Literal["primavera", "estate", "autunno", "inverno"]
+
+
+class EventoSpeciale(Schema):
+    titolo: str = Field(min_length=1, max_length=120)
+    descrizione: str = Field(default="", max_length=2000)
+
+
+class SpecieIn(Schema):
+    """Scheda di cura. I valori predefiniti sono quelli di una pianta verde "media"."""
+
+    nome_comune: str = Field(min_length=1, max_length=120)
+    nome_scientifico: str | None = Field(default=None, max_length=160)
+    luce: Luce = "media"
+    luce_note: str | None = None
+    acqua_estate_giorni: int = Field(default=7, ge=1, le=90)
+    acqua_inverno_giorni: int = Field(default=14, ge=1, le=120)
+    acqua_note: str | None = None
+    umidita: UmiditaSpecie = "media"
+    umidita_note: str | None = None
+    temperatura_minima: float | None = Field(default=12, ge=-20, le=30)
+    concime_giorni: int | None = Field(default=21, ge=7, le=365)
+    concime_stagioni: list[NomeStagione] = ["primavera", "estate"]
+    concime_note: str | None = None
+    rinvaso_mesi: int | None = Field(default=24, ge=6, le=120)
+    rinvaso_note: str | None = None
+    controllo_giorni: int = Field(default=14, ge=3, le=90)
+    tossica_animali: bool | None = None
+    tossicita_note: str | None = None
+    ciclo_vita: str | None = None
+    eventi_speciali: list[EventoSpeciale] = []
+
+
+class SpecieCrea(SpecieIn):
+    # "ai" quando la scheda è stata proposta dall'AI e confermata
+    origine: Literal["manuale", "ai"] = "manuale"
+
+
+class SpecieOut(SpecieIn):
+    id: int
+    origine: str
+    chiave_catalogo: str | None = None
+    numero_piante: int = 0
+
+
+class RisultatoRicercaSpecie(BaseModel):
+    tipo: Literal["salvata", "catalogo"]
+    specie_id: int | None = None
+    chiave: str | None = None
+    nome_comune: str
+    nome_scientifico: str | None = None
+
+
+# --- Piante ---
+
+class PiantaIn(Schema):
+    nome: str = Field(min_length=1, max_length=80)
+    specie_id: int
+    stanza_id: int | None = None
+    data_acquisto: date | None = None
+    vaso_cm: int | None = Field(default=None, ge=1, le=300)
+    terriccio: str | None = Field(default=None, max_length=120)
+    note: str | None = None
+    attiva: bool = True
+
+    @field_validator("nome")
+    @classmethod
+    def pulisci_nome(cls, valore: str) -> str:
+        valore = valore.strip()
+        if not valore:
+            raise ValueError("Il nome non può essere vuoto")
+        return valore
+
+
+class SpecieBreve(Schema):
+    id: int
+    nome_comune: str
+    nome_scientifico: str | None = None
+    tossica_animali: bool | None = None
+
+
+class StanzaBreve(Schema):
+    id: int
+    nome: str
+    esposizione: str
+
+
+class PiantaOut(PiantaIn):
+    id: int
+    foto: str | None = None
+    creata_il: datetime
+    specie: SpecieBreve
+    stanza: StanzaBreve | None = None

@@ -14,6 +14,7 @@ psycopg[binary]==3.3.10
 httpx==0.29.0
 anthropic==2.18.0
 pillow==13.0.0
+pillow-heif==1.9.0
 pywebpush==2.5.0
 APScheduler==3.11.3
 tzdata==2026.6
