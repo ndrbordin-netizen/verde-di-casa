@@ -149,3 +149,23 @@ class Pianta(Base):
 
     specie: Mapped[Specie] = relationship(back_populates="piante")
     stanza: Mapped[Stanza | None] = relationship(back_populates="piante")
+    attivita: Mapped[list["Attivita"]] = relationship(
+        back_populates="pianta", cascade="all, delete-orphan", order_by="Attivita.data.desc()"
+    )
+
+
+class Attivita(Base):
+    """Una cura fatta (tasto "Fatto"): annaffiatura, concimazione, controllo, rinvaso."""
+
+    __tablename__ = "attivita"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    pianta_id: Mapped[int] = mapped_column(ForeignKey("piante.id", ondelete="CASCADE"), index=True)
+    # annaffiatura | concimazione | controllo | rinvaso (vedi app.cure.motore.TipoAttivita)
+    tipo: Mapped[str] = mapped_column(String(15))
+    # Giorno in cui è stata fatta (di solito oggi, ma si può registrare anche "ieri")
+    data: Mapped[date] = mapped_column(Date)
+    note: Mapped[str | None] = mapped_column(Text)
+    registrata_il: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=adesso_utc)
+
+    pianta: Mapped[Pianta] = relationship(back_populates="attivita")

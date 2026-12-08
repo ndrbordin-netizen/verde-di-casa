@@ -1,6 +1,68 @@
-<section>
-  <div class="vuoto">
-    <p>Qui troverai le attività di oggi e quelle in ritardo.</p>
-    <p class="testo-secondario">In arrivo nei prossimi moduli.</p>
-  </div>
+<section x-data="paginaOggi">
+  <template x-if="caricamento"><div class="centrato-piccolo"><div class="spinner"></div></div></template>
+
+  <template x-if="!caricamento && dati">
+    <div>
+      <div class="intestazione-oggi">
+        <p class="data-oggi" x-text="dataLunga(dati.data)"></p>
+        <div class="riga">
+          <span class="etichetta attenzione" x-show="dati.riscaldamento_acceso">Riscaldamento acceso</span>
+          <span class="etichetta" x-show="!dati.meteo_disponibile">Meteo non disponibile</span>
+        </div>
+      </div>
+
+      <template x-if="niente">
+        <div class="scheda vuoto">
+          <p style="font-size: 2.5rem; margin: 0">🌿</p>
+          <p><strong>Tutto a posto per oggi.</strong></p>
+          <p class="testo-secondario" x-show="dati.prossimi.length">Qui sotto cosa arriva nei prossimi giorni.</p>
+        </div>
+      </template>
+
+      <!-- Tre gruppi con la stessa struttura -->
+      <template x-for="gruppo in [
+          { chiave: 'in_ritardo', titolo: 'In ritardo', classe: 'gruppo-ritardo' },
+          { chiave: 'oggi', titolo: 'Da fare oggi', classe: 'gruppo-oggi' },
+          { chiave: 'prossimi', titolo: 'Nei prossimi giorni', classe: 'gruppo-prossimi' }]" :key="gruppo.chiave">
+        <div class="scheda" :class="gruppo.classe" x-show="dati[gruppo.chiave].length">
+          <h2>
+            <span x-text="gruppo.titolo"></span>
+            <span class="conteggio" x-text="dati[gruppo.chiave].length"></span>
+          </h2>
+          <ul class="lista">
+            <template x-for="voce in dati[gruppo.chiave]" :key="voce.pianta.id + voce.tipo">
+              <li :class="{ fatta: fatti[chiave(voce)] }">
+                <a class="miniatura" :href="'#/pianta/' + voce.pianta.id">
+                  <template x-if="voce.pianta.foto"><img :src="fotoUrl(voce.pianta.foto, true)" alt=""></template>
+                  <template x-if="!voce.pianta.foto"><span aria-hidden="true">🌿</span></template>
+                </a>
+                <div class="cresce">
+                  <div><span x-text="TIPI[voce.tipo].icona"></span> <strong x-text="TIPI[voce.tipo].azione"></strong>
+                    <a class="link-pianta" :href="'#/pianta/' + voce.pianta.id" x-text="voce.pianta.nome"></a></div>
+                  <div class="testo-secondario piccolo">
+                    <span x-text="testoScadenza(voce)"></span>
+                    <span x-show="voce.pianta.stanza" x-text="'· ' + voce.pianta.stanza"></span>
+                    <span x-show="voce.intervallo" x-text="voce.intervallo ? '· ogni ' + voce.intervallo.giorni + ' giorni' : ''"></span>
+                  </div>
+                </div>
+                <template x-if="!fatti[chiave(voce)]">
+                  <button class="bottone primario" @click="fatto(voce)" :disabled="!!inCorso[chiave(voce)]">Fatto</button>
+                </template>
+                <template x-if="fatti[chiave(voce)]">
+                  <div class="fatto-ok">
+                    <span>✓ Fatto</span>
+                    <button class="bottone-testo piccolo" @click="annulla(voce)">Annulla</button>
+                  </div>
+                </template>
+              </li>
+            </template>
+          </ul>
+        </div>
+      </template>
+
+      <p class="testo-secondario piccolo" style="text-align: center">
+        Le date tengono conto di stagione, riscaldamento, stanza e meteo. Tocca una pianta per vedere perché.
+      </p>
+    </div>
+  </template>
 </section>

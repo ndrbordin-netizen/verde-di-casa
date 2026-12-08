@@ -8,6 +8,7 @@
 """
 
 import logging
+import time
 from dataclasses import asdict, dataclass
 from datetime import date, datetime, timedelta, timezone
 
@@ -22,7 +23,11 @@ log = logging.getLogger(__name__)
 
 URL_GEOCODING = "https://geocoding-api.open-meteo.com/v1/search"
 URL_PREVISIONI = "https://api.open-meteo.com/v1/forecast"
-TIMEOUT_SECONDI = 8.0
+TIMEOUT_SECONDI = 6.0
+# Dopo un errore di Open-Meteo aspetta un po' prima di riprovare: altrimenti, con il
+# servizio giù, ogni pagina resterebbe ferma fino al timeout.
+PAUSA_DOPO_ERRORE_SECONDI = 15 * 60
+_ultimo_errore: float = 0.0
 VALIDITA_CACHE = timedelta(hours=3)
 VALIDITA_MASSIMA_CACHE = timedelta(days=2)
 
@@ -136,14 +141,22 @@ def previsioni(db: Session, lat: float | None, lon: float | None) -> Previsioni 
     if cache_valida and adesso - _con_fuso(cache.scaricato_il) < VALIDITA_CACHE:
         return Previsioni(_converti(cache.dati), _con_fuso(cache.scaricato_il))
 
+    def ripiego() -> Previsioni | None:
+        if cache_valida and adesso - _con_fuso(cache.scaricato_il) < VALIDITA_MASSIMA_CACHE:
+            return Previsioni(_converti(cache.dati), _con_fuso(cache.scaricato_il), da_cache_vecchia=True)
+        return None
+
+    global _ultimo_errore
+    if time.monotonic() - _ultimo_errore < PAUSA_DOPO_ERRORE_SECONDI:
+        return ripiego()
+
     try:
         giornaliero = _scarica_previsioni(lat, lon)
         giorni = _converti(giornaliero)
     except (httpx.HTTPError, ValueError, KeyError, TypeError) as errore:
         log.warning("Open-Meteo non disponibile: %s", errore)
-        if cache_valida and adesso - _con_fuso(cache.scaricato_il) < VALIDITA_MASSIMA_CACHE:
-            return Previsioni(_converti(cache.dati), _con_fuso(cache.scaricato_il), da_cache_vecchia=True)
-        return None
+        _ultimo_errore = time.monotonic()
+        return ripiego()
 
     if cache is None:
         cache = CacheMeteo(id=1, latitudine=lat, longitudine=lon, dati=giornaliero)

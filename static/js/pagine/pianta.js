@@ -2,16 +2,24 @@
 // I moduli successivi aggiungono cure, diario fotografico e diagnosi.
 
 import { api } from "../api.js";
-import { DISTANZE, ESPOSIZIONI, LUCE, STAGIONI, UMIDITA_SPECIE, dataLunga, fotoUrl, testoTossicita } from "../utili.js";
+import {
+  DISTANZE, ESPOSIZIONI, LUCE, STAGIONI, TIPI, UMIDITA_SPECIE,
+  dataBreve, dataLunga, fotoUrl, oggiIso, quando, testoTossicita,
+} from "../utili.js";
 
 export function paginaPianta() {
   return {
-    LUCE, UMIDITA_SPECIE, STAGIONI, ESPOSIZIONI, DISTANZE,
-    fotoUrl, dataLunga, testoTossicita,
+    LUCE, UMIDITA_SPECIE, STAGIONI, ESPOSIZIONI, DISTANZE, TIPI,
+    fotoUrl, dataLunga, dataBreve, quando, testoTossicita, oggiIso,
     caricamento: true,
     pianta: null,
     specie: null,
     caricamentoFoto: false,
+    cure: null,
+    storico: [],
+    aperto: null,        // tipo di attività di cui mostrare il "perché"
+    altroGiorno: null,   // tipo di attività per cui scegliere una data diversa da oggi
+    dataScelta: "",
 
     async init() {
       const id = Number(this.$store.percorso.parametri[0]);
@@ -19,11 +27,60 @@ export function paginaPianta() {
         this.pianta = await api.get(`/api/piante/${id}`);
         this.specie = await api.get(`/api/specie/${this.pianta.specie.id}`);
         this.$dispatch("imposta-titolo", this.pianta.nome);
+        await this.caricaCure();
       } catch (e) {
         this.$store.avviso.errore(e);
       } finally {
         this.caricamento = false;
       }
+    },
+
+    async caricaCure() {
+      const [cure, storico] = await Promise.all([
+        api.get(`/api/piante/${this.pianta.id}/cure`),
+        api.get(`/api/piante/${this.pianta.id}/attivita?limite=30`),
+      ]);
+      this.cure = cure;
+      this.storico = storico;
+    },
+
+    // Registra un'attività fatta oggi (o nel giorno scelto con "altro giorno")
+    async fatto(tipo, data = null) {
+      try {
+        await api.post(`/api/piante/${this.pianta.id}/attivita`, data ? { tipo, data } : { tipo });
+        this.altroGiorno = null;
+        this.$store.avviso.mostra(TIPI[tipo].nome + " registrata", "successo");
+        await this.caricaCure();
+      } catch (e) {
+        this.$store.avviso.errore(e);
+      }
+    },
+
+    scegliAltroGiorno(tipo) {
+      this.altroGiorno = this.altroGiorno === tipo ? null : tipo;
+      this.dataScelta = oggiIso();
+    },
+
+    async annullaAttivita(a) {
+      if (!confirm(`Annullare "${TIPI[a.tipo].nome}" del ${dataLunga(a.data)}?`)) return;
+      try {
+        await api.delete(`/api/attivita/${a.id}`);
+        await this.caricaCure();
+      } catch (e) {
+        this.$store.avviso.errore(e);
+      }
+    },
+
+    testoScadenza(s) {
+      if (s.stato === "sospesa") return "Sospesa";
+      if (s.stato === "in_ritardo") return s.giorni_ritardo === 1 ? "Da ieri" : `In ritardo di ${s.giorni_ritardo} giorni`;
+      if (s.stato === "oggi") return "Oggi";
+      return quando(s.data).replace(/^./, (c) => c.toUpperCase()) + " · " + dataBreve(s.data);
+    },
+
+    testoPercentuale(c) {
+      // Percentuale sull'intervallo: negativo = più spesso
+      return (c.percentuale > 0 ? "+" : "") + c.percentuale + "%";
     },
 
     async cambiaFoto(evento) {

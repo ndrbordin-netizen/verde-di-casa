@@ -91,3 +91,11 @@ export function testoTossicita(valore) {
   if (valore === false) return "Non tossica per cani e gatti";
   return "Tossicità non nota";
 }
+
+// Tipi di attività: etichette e icone
+export const TIPI = {
+  annaffiatura: { nome: "Annaffiatura", azione: "Annaffiare", icona: "💧" },
+  concimazione: { nome: "Concimazione", azione: "Concimare", icona: "🧪" },
+  controllo: { nome: "Controllo", azione: "Controllare", icona: "🔍" },
+  rinvaso: { nome: "Rinvaso", azione: "Rinvasare", icona: "🪴" },
+};

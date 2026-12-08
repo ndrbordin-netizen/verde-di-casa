@@ -374,3 +374,58 @@ input[type="checkbox"], input[type="radio"] { width: auto; }
 .evento-speciale p { margin: 0.2rem 0 0; }
 .evento-modifica { display: flex; flex-direction: column; gap: 0.4rem; margin-bottom: 0.75rem; padding: 0.75rem; border: 1px dashed var(--bordo); border-radius: 10px; }
 .scelta.piccolo { font-size: 0.8rem; }
+
+/* --- Elementi aggiunti nel modulo 4 --- */
+.intestazione-oggi { margin-bottom: 1rem; }
+.data-oggi { font-size: 1.05rem; font-weight: 600; margin-bottom: 0.4rem; }
+.conteggio {
+  display: inline-block;
+  min-width: 1.6em;
+  margin-left: 0.3rem;
+  padding: 0 0.4rem;
+  font-size: 0.8rem;
+  text-align: center;
+  border-radius: 999px;
+  background: var(--verde-chiaro);
+  color: var(--verde-scuro);
+}
+.gruppo-ritardo { border-left: 4px solid var(--rosso); }
+.gruppo-ritardo .conteggio { background: var(--rosso-chiaro); color: var(--rosso); }
+.gruppo-oggi { border-left: 4px solid var(--verde); }
+.gruppo-prossimi .bottone.primario { color: var(--verde-scuro); background: var(--verde-chiaro); }
+
+.miniatura {
+  flex: 0 0 48px;
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  font-size: 1.4rem;
+  border-radius: 10px;
+  background: var(--verde-chiaro);
+  text-decoration: none;
+}
+.miniatura img { width: 100%; height: 100%; object-fit: cover; }
+.link-pianta { color: inherit; }
+.lista > li.fatta { opacity: 0.6; }
+.fatto-ok { display: flex; flex-direction: column; align-items: center; color: var(--verde); font-weight: 600; }
+
+.voce-scadenza { padding: 0.75rem 0; border-top: 1px solid var(--bordo); }
+.voce-scadenza:first-of-type { border-top: 0; }
+.testo-stato { font-weight: 600; }
+.stato-in_ritardo .testo-stato { color: var(--rosso); }
+.stato-oggi .testo-stato { color: var(--verde); }
+.stato-sospesa .testo-stato { color: var(--testo-secondario); }
+.azioni-fatto { display: flex; flex-direction: column; align-items: center; }
+
+.spiegazione { margin-top: 0.5rem; padding: 0.75rem; border-radius: 10px; background: var(--sfondo); }
+.correzioni { list-style: none; margin: 0.25rem 0 0.5rem; padding: 0; }
+.correzioni li { display: flex; gap: 0.5rem; padding: 0.2rem 0; font-size: 0.9rem; }
+.percentuale { flex: 0 0 3.2em; font-weight: 700; text-align: right; }
+.piu-spesso { color: var(--rosso); }
+.meno-spesso { color: var(--verde); }
+
+.consigli ul { margin: 0; padding-left: 1.2rem; }
+.consigli li { margin-bottom: 0.4rem; }

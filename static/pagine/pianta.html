@@ -46,6 +46,99 @@
         <p x-show="pianta.note" x-text="pianta.note" class="note-pianta"></p>
       </div>
 
+      <!-- Cure adattive -->
+      <div class="scheda" x-show="cure">
+        <h2>Cure</h2>
+        <template x-if="cure && !cure.attiva">
+          <p class="testo-secondario">La pianta non è più in casa: nessun promemoria.</p>
+        </template>
+        <template x-if="cure && cure.attiva">
+          <div>
+            <template x-for="s in cure.scadenze" :key="s.tipo">
+              <div class="voce-scadenza" :class="'stato-' + s.stato">
+                <div class="riga-spaziata">
+                  <div class="cresce">
+                    <div><span x-text="TIPI[s.tipo].icona"></span> <strong x-text="TIPI[s.tipo].nome"></strong></div>
+                    <div class="piccolo testo-stato" x-text="testoScadenza(s)"></div>
+                    <div class="testo-secondario piccolo" x-show="s.intervallo && !s.intervallo.sospeso">
+                      Ogni <strong x-text="s.intervallo && s.intervallo.giorni"></strong> giorni
+                      <button class="bottone-testo piccolo" style="min-height: 0; padding: 0 0.25rem"
+                              x-show="s.intervallo && s.intervallo.correzioni.length"
+                              @click="aperto = aperto === s.tipo ? null : s.tipo">perché?</button>
+                    </div>
+                    <div class="testo-secondario piccolo" x-show="s.intervallo && s.intervallo.sospeso"
+                         x-text="s.intervallo && s.intervallo.motivo_sospensione"></div>
+                    <div class="testo-secondario piccolo" x-show="s.ultima" x-text="'Ultima volta: ' + dataBreve(s.ultima)"></div>
+                  </div>
+                  <div class="azioni-fatto" x-show="s.stato !== 'sospesa'">
+                    <button class="bottone primario" @click="fatto(s.tipo)">Fatto</button>
+                    <button class="bottone-testo piccolo" @click="scegliAltroGiorno(s.tipo)">altro giorno</button>
+                  </div>
+                </div>
+
+                <!-- Data diversa da oggi -->
+                <form class="riga" x-show="altroGiorno === s.tipo" @submit.prevent="fatto(s.tipo, dataScelta)" style="margin-top: 0.5rem">
+                  <input type="date" class="cresce" x-model="dataScelta" :max="oggiIso()" required>
+                  <button class="bottone" type="submit">Registra</button>
+                </form>
+
+                <!-- Perché: le correzioni del motore -->
+                <div class="spiegazione" x-show="aperto === s.tipo && s.intervallo">
+                  <p class="piccolo">
+                    Base: <strong x-text="s.intervallo && s.intervallo.giorni_base"></strong> giorni
+                    <span class="testo-secondario" x-text="s.intervallo && '(' + s.intervallo.nota_base + ')'"></span>
+                  </p>
+                  <ul class="correzioni">
+                    <template x-for="c in (s.intervallo ? s.intervallo.correzioni : [])" :key="c.motivo">
+                      <li>
+                        <span class="percentuale" :class="c.percentuale < 0 ? 'piu-spesso' : 'meno-spesso'"
+                              x-text="testoPercentuale(c)"></span>
+                        <span x-text="c.motivo"></span>
+                      </li>
+                    </template>
+                  </ul>
+                  <p class="testo-secondario piccolo" x-show="s.intervallo && s.intervallo.limitato">
+                    Le correzioni sono state contenute entro un limite, per evitare valori estremi.
+                  </p>
+                  <p class="testo-secondario piccolo">Percentuali sull'intervallo: negativo = più spesso.</p>
+                </div>
+              </div>
+            </template>
+            <p class="testo-secondario piccolo" x-show="!cure.meteo_disponibile">
+              Meteo non disponibile: le date non tengono conto delle previsioni.
+            </p>
+          </div>
+        </template>
+      </div>
+
+      <!-- Consigli per la posizione -->
+      <div class="scheda consigli" x-show="cure && cure.consigli.length">
+        <h2>Consigli</h2>
+        <ul>
+          <template x-for="c in (cure ? cure.consigli : [])" :key="c">
+            <li x-text="c"></li>
+          </template>
+        </ul>
+      </div>
+
+      <!-- Storico -->
+      <div class="scheda" x-show="storico.length">
+        <h2>Storico</h2>
+        <ul class="lista">
+          <template x-for="a in storico" :key="a.id">
+            <li>
+              <span x-text="TIPI[a.tipo].icona"></span>
+              <div class="cresce">
+                <span x-text="TIPI[a.tipo].nome"></span>
+                <span class="testo-secondario piccolo" x-text="'· ' + dataBreve(a.data)"></span>
+                <div class="testo-secondario piccolo" x-show="a.note" x-text="a.note"></div>
+              </div>
+              <button class="bottone-testo piccolo" @click="annullaAttivita(a)" aria-label="Annulla">Annulla</button>
+            </li>
+          </template>
+        </ul>
+      </div>
+
       <!-- Scheda della specie -->
       <div class="scheda">
         <div class="riga-spaziata">

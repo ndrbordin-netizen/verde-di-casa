@@ -1,0 +1,128 @@
+"""API delle cure: pagina "Oggi", cure di una pianta, tasto "Fatto" e storico."""
+
+from datetime import date, timedelta
+
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.api.piante import pianta_o_404
+from app.auth import richiede_login
+from app.cure import pianificatore
+from app.cure.motore import Intervallo, TipoAttivita
+from app.db import get_db
+from app.modelli import Attivita
+from app.servizi.tempo import oggi as oggi_locale
+
+router = APIRouter(prefix="/api", tags=["cure"], dependencies=[Depends(richiede_login)])
+
+GIORNI_PROSSIMI = 3  # la pagina Oggi mostra anche cosa arriva nei prossimi giorni
+
+
+class AttivitaIn(BaseModel):
+    tipo: TipoAttivita
+    data: date | None = None  # vuota = oggi
+    note: str | None = Field(default=None, max_length=1000)
+
+
+def _intervallo_json(i: Intervallo | None) -> dict | None:
+    if i is None:
+        return None
+    return {
+        "giorni_base": i.giorni_base,
+        "giorni": i.giorni,
+        "nota_base": i.nota_base,
+        "correzioni": [{"fattore": c.fattore, "percentuale": c.percentuale, "motivo": c.motivo} for c in i.correzioni],
+        "sospeso": i.sospeso,
+        "motivo_sospensione": i.motivo_sospensione,
+        "limitato": i.limitato,
+    }
+
+
+def _scadenza_json(s: pianificatore.Scadenza, con_pianta: bool = True) -> dict:
+    dati = {
+        "tipo": s.tipo.value,
+        "data": s.data.isoformat() if s.data else None,
+        "ultima": s.ultima.isoformat() if s.ultima else None,
+        "stato": s.stato,
+        "giorni_ritardo": s.giorni_ritardo,
+        "intervallo": _intervallo_json(s.intervallo),
+    }
+    if con_pianta:
+        p = s.pianta
+        dati["pianta"] = {"id": p.id, "nome": p.nome, "foto": p.foto,
+                          "stanza": p.stanza.nome if p.stanza else None}
+    return dati
+
+
+@router.get("/oggi")
+def pagina_oggi(db: Session = Depends(get_db)):
+    oggi = oggi_locale()
+    scadenze = pianificatore.scadenze_casa(db, oggi, giorni_avanti=GIORNI_PROSSIMI)
+    ctx = pianificatore.contesto(db, oggi)  # usa la cache del meteo: nessuna chiamata in più
+    return {
+        "data": oggi.isoformat(),
+        "riscaldamento_acceso": ctx.riscaldamento_acceso,
+        "meteo_disponibile": ctx.previsioni is not None,
+        "in_ritardo": [_scadenza_json(s) for s in scadenze if s.stato == "in_ritardo"],
+        "oggi": [_scadenza_json(s) for s in scadenze if s.stato == "oggi"],
+        "prossimi": [_scadenza_json(s) for s in scadenze if s.stato == "prossima"],
+    }
+
+
+@router.get("/piante/{pianta_id}/cure")
+def cure_della_pianta(pianta_id: int, db: Session = Depends(get_db)):
+    pianta = pianta_o_404(db, pianta_id)
+    oggi = oggi_locale()
+    ctx = pianificatore.contesto(db, oggi)
+    cure = pianificatore.cure_pianta(db, pianta, ctx)
+    return {
+        "data": oggi.isoformat(),
+        "attiva": pianta.attiva,
+        "riscaldamento_acceso": ctx.riscaldamento_acceso,
+        "meteo_disponibile": ctx.previsioni is not None,
+        "scadenze": [_scadenza_json(s, con_pianta=False) for s in cure.scadenze],
+        "consigli": cure.consigli,
+    }
+
+
+@router.get("/piante/{pianta_id}/attivita")
+def storico(pianta_id: int, limite: int = 100, db: Session = Depends(get_db)):
+    pianta_o_404(db, pianta_id)
+    righe = db.scalars(
+        select(Attivita).where(Attivita.pianta_id == pianta_id)
+        .order_by(Attivita.data.desc(), Attivita.id.desc()).limit(min(limite, 500))
+    ).all()
+    return [{"id": a.id, "tipo": a.tipo, "data": a.data.isoformat(), "note": a.note} for a in righe]
+
+
+@router.post("/piante/{pianta_id}/attivita", status_code=201)
+def registra_attivita(pianta_id: int, dati: AttivitaIn, db: Session = Depends(get_db)):
+    """Tasto "Fatto": registra l'attività (oggi, o nella data indicata)."""
+    pianta_o_404(db, pianta_id)
+    oggi = oggi_locale()
+    giorno = dati.data or oggi
+    if giorno > oggi:
+        raise HTTPException(422, "Non si può registrare un'attività nel futuro")
+    if giorno < oggi - timedelta(days=365):
+        raise HTTPException(422, "Data troppo lontana nel passato")
+    # Stessa attività nello stesso giorno (es. "Fatto" premuto due volte): niente doppioni
+    attivita = db.scalars(select(Attivita).where(
+        Attivita.pianta_id == pianta_id, Attivita.tipo == dati.tipo.value, Attivita.data == giorno
+    )).first()
+    if attivita is None:
+        attivita = Attivita(pianta_id=pianta_id, tipo=dati.tipo.value, data=giorno, note=dati.note)
+        db.add(attivita)
+        db.commit()
+    return {"id": attivita.id, "tipo": attivita.tipo, "data": attivita.data.isoformat(), "note": attivita.note}
+
+
+@router.delete("/attivita/{attivita_id}", status_code=204)
+def annulla_attivita(attivita_id: int, db: Session = Depends(get_db)):
+    """Annulla un "Fatto" premuto per sbaglio."""
+    attivita = db.get(Attivita, attivita_id)
+    if attivita is None:
+        raise HTTPException(404, "Attività non trovata")
+    db.delete(attivita)
+    db.commit()

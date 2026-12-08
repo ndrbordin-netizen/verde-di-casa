@@ -29,8 +29,17 @@ async function richiesta(metodo, percorso, corpo) {
     window.dispatchEvent(new CustomEvent("sessione-scaduta"));
   }
 
+  // Le risposte 204 (es. eliminazioni) non hanno corpo, anche se dichiarate JSON
   const tipo = risposta.headers.get("content-type") || "";
-  const dati = tipo.includes("application/json") ? await risposta.json() : null;
+  const testo = risposta.status === 204 ? "" : await risposta.text();
+  let dati = null;
+  if (testo && tipo.includes("application/json")) {
+    try {
+      dati = JSON.parse(testo);
+    } catch {
+      dati = null;
+    }
+  }
 
   if (!risposta.ok) {
     throw new ErroreApi(messaggioErrore(dati, risposta.status), risposta.status);
