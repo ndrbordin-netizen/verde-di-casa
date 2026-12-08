@@ -1,9 +1,10 @@
 // Modulo per aggiungere una pianta (#/pianta-modulo) o modificarla (#/pianta-modulo/ID).
-// Passo 1: scelta della specie (salvate + catalogo, oppure scheda scritta a mano).
-// Passo 2: dati della pianta e foto.
+// Passo 1: scelta della specie (salvate + catalogo, da foto con l'AI, oppure scheda a mano).
+// Passo 1-AI: l'AI propone la specie e la scheda, la persona conferma o corregge.
+// Passo 2: dati della pianta e foto (la foto usata per riconoscerla viene riproposta).
 
 import { api } from "../api.js";
-import { LUCE, rimanda } from "../utili.js";
+import { LUCE, STAGIONI, UMIDITA_SPECIE, rimanda } from "../utili.js";
 
 const PIANTA_VUOTA = () => ({
   nome: "",
@@ -19,8 +20,9 @@ const PIANTA_VUOTA = () => ({
 export function paginaPiantaModulo() {
   return {
     LUCE,
+    UMIDITA_SPECIE,
     idPianta: null,
-    passo: "specie", // specie | manuale | dati
+    passo: "specie", // specie | manuale | ai-attesa | proposta | dati
     caricamento: true,
     salvataggio: false,
 
@@ -30,6 +32,14 @@ export function paginaPiantaModulo() {
     specieScelta: null, // { id, nome_comune, nome_scientifico }
     manuale: { nome_comune: "", nome_scientifico: "", luce: "media", acqua_estate_giorni: 7,
       acqua_inverno_giorni: 14, tossica_animali: "" },
+
+    // Passo 1-AI
+    aiAttiva: false,
+    attesaTesto: "",
+    proposta: null, // risposta di /api/ai/identifica o /api/ai/scheda
+    tossica: "", // "si" | "no" | "" per il menu della proposta
+    notaFoto: "",
+    confermaInCorso: false,
 
     // Passo 2
     pianta: PIANTA_VUOTA(),
@@ -43,6 +53,8 @@ export function paginaPiantaModulo() {
       this.cercaRimandata = rimanda(() => this.cerca(), 250);
       try {
         this.stanze = await api.get("/api/stanze");
+        // Lo stato dell'AI non deve bloccare la pagina: se fallisce, l'AI resta nascosta
+        api.get("/api/ai/stato").then((s) => { this.aiAttiva = s.configurata; }).catch(() => {});
         if (this.idPianta) {
           const p = await api.get(`/api/piante/${this.idPianta}`);
           this.pianta = {
@@ -118,10 +130,79 @@ export function paginaPiantaModulo() {
       }
     },
 
+    // --- Passo 1-AI: riconoscimento da foto o scheda da nome ---
+    async fotoDaRiconoscere(evento) {
+      const file = evento.target.files[0];
+      evento.target.value = ""; // permette di riscegliere la stessa foto
+      if (!file) return;
+      this.impostaFoto(file); // la stessa foto diventerà quella della pianta
+      const modulo = new FormData();
+      modulo.append("file", file);
+      if (this.notaFoto.trim()) modulo.append("nota", this.notaFoto.trim());
+      await this.chiediAllAi("Sto riconoscendo la pianta…", () => api.post("/api/ai/identifica", modulo));
+    },
+
+    async schedaDaNome() {
+      const nome = this.ricerca.trim();
+      if (nome.length < 2) return;
+      await this.chiediAllAi(`Preparo la scheda di «${nome}»…`, () => api.post("/api/ai/scheda", { nome }));
+    },
+
+    async chiediAllAi(testo, chiamata) {
+      this.attesaTesto = testo;
+      this.passo = "ai-attesa";
+      try {
+        const proposta = await chiamata();
+        this.proposta = proposta;
+        const t = proposta.scheda && proposta.scheda.tossica_animali;
+        this.tossica = t === true ? "si" : t === false ? "no" : "";
+        this.passo = "proposta";
+      } catch (e) {
+        // Con l'AI non disponibile si torna alla ricerca: l'app resta usabile
+        this.passo = "specie";
+        this.$store.avviso.mostra(e.message, "errore", 6000);
+      }
+    },
+
+    testoStagioni(lista) {
+      return lista.length ? lista.map((s) => STAGIONI[s].toLowerCase()).join(", ") : "mai";
+    },
+
+    async usaCorrispondenza() {
+      const c = this.proposta.corrispondenza;
+      await this.scegli({ tipo: c.tipo, specie_id: c.specie_id, chiave: c.chiave });
+    },
+
+    async confermaProposta() {
+      this.confermaInCorso = true;
+      const scheda = { ...this.proposta.scheda, origine: "ai" };
+      scheda.nome_scientifico = scheda.nome_scientifico || null;
+      scheda.acqua_estate_giorni = Number(scheda.acqua_estate_giorni);
+      scheda.acqua_inverno_giorni = Number(scheda.acqua_inverno_giorni);
+      scheda.tossica_animali = this.tossica === "" ? null : this.tossica === "si";
+      try {
+        const specie = await api.post("/api/specie", scheda);
+        this.impostaSpecie(specie);
+        this.$store.avviso.mostra("Scheda salvata: puoi rivederla quando vuoi", "successo", 3000);
+      } catch (e) {
+        this.$store.avviso.errore(e);
+      } finally {
+        this.confermaInCorso = false;
+      }
+    },
+
+    lasciaPerdereProposta() {
+      this.proposta = null;
+      this.passo = "specie";
+    },
+
     // --- Passo 2: dati e foto ---
     sceltaFoto(evento) {
       const file = evento.target.files[0];
-      if (!file) return;
+      if (file) this.impostaFoto(file);
+    },
+
+    impostaFoto(file) {
       this.fileFoto = file;
       if (this.anteprimaFoto) URL.revokeObjectURL(this.anteprimaFoto);
       this.anteprimaFoto = URL.createObjectURL(file);

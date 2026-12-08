@@ -3,6 +3,18 @@
 
   <!-- Passo 1: specie -->
   <template x-if="!caricamento && passo === 'specie'">
+    <div>
+    <div class="scheda scheda-ai" x-show="aiAttiva">
+      <h2>Riconoscila da una foto</h2>
+      <p class="testo-secondario piccolo">L'AI propone la specie e la scheda di cura: tu confermi o correggi.</p>
+      <label class="bottone primario largo bottone-file">
+        <span>📷 Scatta o scegli una foto</span>
+        <input type="file" accept="image/*" @change="fotoDaRiconoscere">
+      </label>
+      <label for="nota-foto">Nota per l'AI (facoltativa)</label>
+      <input id="nota-foto" type="text" x-model="notaFoto" maxlength="500"
+             placeholder="Es. comprata come «orchidea», ha fiori bianchi">
+    </div>
     <div class="scheda">
       <h2>Che pianta è?</h2>
       <label for="cerca-specie">Cerca per nome comune o scientifico</label>
@@ -22,7 +34,123 @@
         </template>
       </ul>
       <p class="testo-secondario piccolo" x-show="ricerca.trim() && !risultati.length">Nessuna specie trovata.</p>
+      <button class="bottone largo" x-show="aiAttiva && ricerca.trim().length >= 2" @click="schedaDaNome"
+              x-text="`Chiedi all'AI la scheda di «${ricerca.trim()}»`"></button>
       <button class="bottone largo" @click="scriviAMano">Non la trovo: scrivo io la scheda</button>
+    </div>
+    </div>
+  </template>
+
+  <!-- Passo 1-AI: attesa della risposta -->
+  <template x-if="!caricamento && passo === 'ai-attesa'">
+    <div class="scheda centrato-piccolo attesa-ai">
+      <img x-show="anteprimaFoto && attesaTesto.startsWith('Sto riconoscendo')" :src="anteprimaFoto" alt="" class="anteprima-foto">
+      <div class="spinner"></div>
+      <p x-text="attesaTesto"></p>
+      <p class="testo-secondario piccolo">Di solito servono tra 10 e 40 secondi.</p>
+    </div>
+  </template>
+
+  <!-- Passo 1-AI: proposta da confermare o correggere -->
+  <template x-if="!caricamento && passo === 'proposta' && proposta">
+    <div>
+      <!-- Non riconosciuta: l'AI dice perché e che foto servirebbe -->
+      <template x-if="!proposta.riconosciuta">
+        <div class="scheda">
+          <h2>Non sono sicuro di che pianta sia</h2>
+          <p x-show="proposta.motivo_incertezza" x-text="proposta.motivo_incertezza"></p>
+          <p x-show="proposta.consigli_foto"><strong>Prova così:</strong> <span x-text="proposta.consigli_foto"></span></p>
+          <template x-if="proposta.alternative.length">
+            <div>
+              <p class="testo-secondario piccolo">Potrebbe essere:</p>
+              <ul class="elenco-semplice">
+                <template x-for="a in proposta.alternative" :key="a"><li x-text="a"></li></template>
+              </ul>
+            </div>
+          </template>
+          <div class="riga" style="margin-top: 1rem">
+            <label class="bottone primario bottone-file">
+              <span>Riprova con un'altra foto</span>
+              <input type="file" accept="image/*" @change="fotoDaRiconoscere">
+            </label>
+            <button class="bottone" @click="lasciaPerdereProposta">Cerca a mano</button>
+          </div>
+        </div>
+      </template>
+
+      <!-- Riconosciuta -->
+      <template x-if="proposta.riconosciuta">
+        <form class="scheda" @submit.prevent="confermaProposta">
+          <div class="riga-spaziata">
+            <h2 style="margin: 0">Proposta dell'AI</h2>
+            <span class="etichetta" :class="{ attenzione: proposta.confidenza === 'media', grave: proposta.confidenza === 'bassa' }"
+                  x-text="'Sicurezza ' + proposta.confidenza"></span>
+          </div>
+          <img x-show="anteprimaFoto" :src="anteprimaFoto" alt="" class="anteprima-foto">
+          <p class="testo-secondario piccolo" x-show="proposta.motivo_incertezza" x-text="proposta.motivo_incertezza"></p>
+          <p class="testo-secondario piccolo" x-show="proposta.alternative.length"
+             x-text="'Alternative possibili: ' + proposta.alternative.join('; ')"></p>
+
+          <div class="riquadro-info" x-show="proposta.corrispondenza">
+            <p>
+              <strong x-text="proposta.corrispondenza && proposta.corrispondenza.nome_comune"></strong>
+              <span x-text="proposta.corrispondenza && proposta.corrispondenza.tipo === 'salvata'
+                ? 'è già tra le tue schede.' : 'è già nel catalogo, con una scheda verificata.'"></span>
+            </p>
+            <button class="bottone primario largo" type="button" @click="usaCorrispondenza">Usa quella scheda (consigliato)</button>
+          </div>
+
+          <label for="pr-nome">Nome comune</label>
+          <input id="pr-nome" type="text" x-model="proposta.scheda.nome_comune" required maxlength="120">
+          <label for="pr-sci">Nome scientifico</label>
+          <input id="pr-sci" type="text" x-model="proposta.scheda.nome_scientifico" maxlength="160">
+          <label for="pr-luce">Luce</label>
+          <select id="pr-luce" x-model="proposta.scheda.luce">
+            <template x-for="(nome, valore) in LUCE" :key="valore">
+              <option :value="valore" x-text="nome" :selected="proposta.scheda.luce === valore"></option>
+            </template>
+          </select>
+          <div class="campi-affiancati">
+            <div>
+              <label for="pr-ae">Acqua in estate: ogni</label>
+              <input id="pr-ae" type="number" min="1" max="90" x-model="proposta.scheda.acqua_estate_giorni" required>
+            </div>
+            <div>
+              <label for="pr-ai">In inverno: ogni</label>
+              <input id="pr-ai" type="number" min="1" max="120" x-model="proposta.scheda.acqua_inverno_giorni" required>
+            </div>
+          </div>
+          <p class="testo-secondario piccolo" x-show="proposta.scheda.acqua_note" x-text="proposta.scheda.acqua_note"></p>
+          <label for="pr-tox">Tossica per cani e gatti?</label>
+          <select id="pr-tox" x-model="tossica">
+            <option value="">Non si sa</option>
+            <option value="si">Sì</option>
+            <option value="no">No</option>
+          </select>
+
+          <dl class="dati">
+            <dt>Umidità</dt><dd x-text="UMIDITA_SPECIE[proposta.scheda.umidita]"></dd>
+            <dt>Minima</dt><dd x-text="proposta.scheda.temperatura_minima != null ? proposta.scheda.temperatura_minima + ' °C' : '—'"></dd>
+            <dt>Concime</dt>
+            <dd x-text="proposta.scheda.concime_giorni
+              ? `ogni ${proposta.scheda.concime_giorni} giorni (${testoStagioni(proposta.scheda.concime_stagioni)})` : 'non serve'"></dd>
+            <dt>Rinvaso</dt>
+            <dd x-text="proposta.scheda.rinvaso_mesi ? `ogni ${proposta.scheda.rinvaso_mesi} mesi` : 'non serve'"></dd>
+            <dt>Controllo</dt><dd x-text="`ogni ${proposta.scheda.controllo_giorni} giorni`"></dd>
+          </dl>
+          <p class="note-pianta" x-show="proposta.scheda.ciclo_vita" x-text="proposta.scheda.ciclo_vita"></p>
+          <template x-for="e in proposta.scheda.eventi_speciali" :key="e.titolo">
+            <p class="piccolo"><strong x-text="e.titolo + ':'"></strong> <span x-text="e.descrizione"></span></p>
+          </template>
+          <p class="testo-secondario piccolo">Potrai correggere ogni dettaglio dalla pagina della specie.</p>
+
+          <div class="riga" style="margin-top: 1rem">
+            <button class="bottone" :class="{ primario: !proposta.corrispondenza }" type="submit" :disabled="confermaInCorso"
+                    x-text="proposta.corrispondenza ? 'Salva comunque questa scheda' : 'Conferma e continua'"></button>
+            <button class="bottone" type="button" @click="lasciaPerdereProposta">Non è lei</button>
+          </div>
+        </form>
+      </template>
     </div>
   </template>
 

@@ -169,3 +169,26 @@ class Attivita(Base):
     registrata_il: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=adesso_utc)
 
     pianta: Mapped[Pianta] = relationship(back_populates="attivita")
+
+
+class ChiamataAI(Base):
+    """Una chiamata all'API di Anthropic: serve per il contatore e il costo stimato del mese.
+
+    Si registra anche quando la chiamata fallisce (esito diverso da "ok"), per capire
+    dalla pagina Impostazioni se l'AI sta avendo problemi.
+    """
+
+    __tablename__ = "chiamate_ai"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    # identifica | scheda | diagnosi
+    funzione: Mapped[str] = mapped_column(String(20))
+    # Modello che ha risposto davvero (può essere quello di riserva)
+    modello: Mapped[str | None] = mapped_column(String(80))
+    # ok | timeout | limite | sovraccarico | credito | rifiuto | risposta_non_valida | ...
+    esito: Mapped[str] = mapped_column(String(30))
+    token_input: Mapped[int] = mapped_column(Integer, default=0)
+    token_output: Mapped[int] = mapped_column(Integer, default=0)
+    costo_usd: Mapped[float] = mapped_column(Float, default=0.0)
+    durata_secondi: Mapped[float | None] = mapped_column(Float)
+    creata_il: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=adesso_utc, index=True)

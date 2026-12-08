@@ -1,5 +1,51 @@
 <section x-data="paginaImpostazioni">
   <div class="scheda">
+    <h2>Intelligenza artificiale</h2>
+    <template x-if="caricamentoAi"><div class="centrato-piccolo"><div class="spinner"></div></div></template>
+    <template x-if="!caricamentoAi && ai && !ai.configurata">
+      <div>
+        <p><span class="etichetta attenzione">Non attiva</span></p>
+        <p class="testo-secondario">
+          Per riconoscere le piante dalle foto servono le variabili <code>ANTHROPIC_API_KEY</code> e
+          <code>ANTHROPIC_MODEL</code> sul server. Tutto il resto dell'app funziona anche senza.
+        </p>
+      </div>
+    </template>
+    <template x-if="!caricamentoAi && ai && ai.configurata">
+      <div>
+        <p><span class="etichetta">Attiva</span> <span class="testo-secondario piccolo" x-text="'Modello: ' + ai.modello"></span></p>
+      </div>
+    </template>
+    <template x-if="!caricamentoAi && ai">
+      <div>
+        <p class="testo-secondario piccolo" style="margin-bottom: 0" x-text="'Costo stimato di ' + nomeMese()"></p>
+        <p class="costo-grande" x-text="euro(ai.mese.costo_eur)"></p>
+        <p class="testo-secondario piccolo" x-text="dollari(ai.mese.costo_usd) + ' al cambio di ' + ai.cambio_usd_eur.toLocaleString('it-IT')"></p>
+        <dl class="dati">
+          <dt>Chiamate</dt>
+          <dd x-text="ai.mese.chiamate + (ai.mese.errori ? ` (di cui ${ai.mese.errori} non riuscite)` : '')"></dd>
+          <template x-for="(n, funzione) in ai.mese.per_funzione" :key="funzione">
+            <div style="display: contents">
+              <dt x-text="'· ' + (NOMI_FUNZIONI[funzione] || funzione)"></dt>
+              <dd x-text="n"></dd>
+            </div>
+          </template>
+          <dt>Token</dt>
+          <dd x-text="numero(ai.mese.token_input) + ' in entrata, ' + numero(ai.mese.token_output) + ' in uscita'"></dd>
+        </dl>
+        <p class="errore" x-show="ai.mese.ultimo_errore"
+           x-text="ai.mese.ultimo_errore && ('Ultimo problema (' + giorno(ai.mese.ultimo_errore.quando) + '): ' + ai.mese.ultimo_errore.messaggio)"></p>
+        <p class="testo-secondario piccolo">
+          Stima calcolata con i prezzi impostati sul server
+          (<span x-text="dollari(ai.prezzo_input_mtok)"></span> per milione di token in entrata,
+          <span x-text="dollari(ai.prezzo_output_mtok)"></span> in uscita).
+          Il costo reale è nella console di Anthropic.
+        </p>
+      </div>
+    </template>
+  </div>
+
+  <div class="scheda">
     <h2>Account</h2>
     <p class="testo-secondario">Sei entrato con la password dell'app.</p>
     <button class="bottone" @click="esci">Esci</button>

@@ -429,3 +429,20 @@ input[type="checkbox"], input[type="radio"] { width: auto; }
 
 .consigli ul { margin: 0; padding-left: 1.2rem; }
 .consigli li { margin-bottom: 0.4rem; }
+
+/* --- Elementi aggiunti nel modulo 5 (AI) --- */
+.scheda-ai { border-color: var(--verde); }
+/* Bottone che apre la scelta file (l'input vero resta nascosto ma cliccabile tramite la label) */
+.bottone-file { position: relative; cursor: pointer; text-align: center; }
+.bottone-file input[type="file"] { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
+.attesa-ai { flex-direction: column; align-items: center; text-align: center; }
+.attesa-ai .anteprima-foto { margin: 0 auto 1rem; max-height: 180px; }
+.riquadro-info {
+  background: var(--verde-chiaro);
+  border-radius: 10px;
+  padding: 0.75rem;
+  margin: 0.75rem 0;
+}
+.riquadro-info p { margin: 0 0 0.5rem; }
+.elenco-semplice { margin: 0.25rem 0 0; padding-left: 1.2rem; }
+.costo-grande { font-size: 1.6rem; font-weight: 700; margin: 0.25rem 0; }

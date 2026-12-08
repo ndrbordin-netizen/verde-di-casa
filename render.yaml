@@ -33,11 +33,11 @@ services:
       - key: ANTHROPIC_API_KEY
         sync: false
       - key: ANTHROPIC_MODEL
-        sync: false
+        value: claude-opus-5-5
       - key: AI_PREZZO_INPUT_MTOK
-        sync: false
+        value: "4"
       - key: AI_PREZZO_OUTPUT_MTOK
-        sync: false
+        value: "20"
       - key: VAPID_PUBLIC_KEY
         sync: false
       - key: VAPID_PRIVATE_KEY

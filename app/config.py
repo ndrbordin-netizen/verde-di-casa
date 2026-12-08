@@ -45,11 +45,19 @@ class Impostazioni(BaseSettings):
 
     # --- AI (Anthropic) ---
     anthropic_api_key: str = ""
+    # Nome del modello (con visione), es. claude-opus-5-5. Vuoto = AI spenta.
     anthropic_model: str = ""
-    ai_timeout_secondi: float = 60.0
+    # Attesa massima per una risposta. Il modello "ragiona" prima di rispondere:
+    # con una foto servono di solito 10-40 secondi.
+    ai_timeout_secondi: float = 90.0
+    # Se il modello rifiuta una richiesta per un falso allarme dei filtri di sicurezza,
+    # l'API la ripete da sola su un modello di riserva (funzione "fallbacks" di Anthropic).
+    # Da spegnere (false) solo se il modello scelto non la supporta.
+    ai_fallback_rifiuto: bool = True
     # Prezzi in dollari per milione di token, per stimare il costo del mese.
-    ai_prezzo_input_mtok: float = 0.0
-    ai_prezzo_output_mtok: float = 0.0
+    # Valori predefiniti: listino di claude-opus-5-5 (4 $ input, 20 $ output).
+    ai_prezzo_input_mtok: float = 4.0
+    ai_prezzo_output_mtok: float = 20.0
     # Cambio indicativo dollaro → euro per mostrare il costo anche in euro.
     cambio_usd_eur: float = 0.92
 
