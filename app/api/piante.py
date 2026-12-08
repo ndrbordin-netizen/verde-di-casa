@@ -66,10 +66,12 @@ def aggiorna_pianta(pianta_id: int, dati: PiantaIn, db: Session = Depends(get_db
 @router.delete("/piante/{pianta_id}", status_code=204)
 def elimina_pianta(pianta_id: int, db: Session = Depends(get_db)):
     pianta = pianta_o_404(db, pianta_id)
-    nome_foto = pianta.foto
+    # Foto principale e foto del diario: i file vanno eliminati dopo il commit
+    nomi_foto = [pianta.foto, *(voce.foto for voce in pianta.diario)]
     db.delete(pianta)
     db.commit()
-    servizio_foto.elimina_foto(nome_foto)
+    for nome in nomi_foto:
+        servizio_foto.elimina_foto(nome)
 
 
 # --- Foto principale ---
@@ -84,6 +86,12 @@ async def carica_foto(pianta_id: int, file: UploadFile = File(...), db: Session 
         raise HTTPException(422, str(errore)) from errore
     vecchia = pianta.foto
     pianta.foto = nome
+    # Ogni nuova foto principale entra anche nel diario (come copia indipendente)
+    copia = servizio_foto.copia_foto(nome)
+    if copia:
+        from app.api.diario import aggiungi_al_diario, data_predefinita  # evita import circolare
+
+        aggiungi_al_diario(db, pianta, copia, data_predefinita(contenuto))
     db.commit()
     db.refresh(pianta)
     servizio_foto.elimina_foto(vecchia)

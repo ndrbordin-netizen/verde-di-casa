@@ -10,7 +10,9 @@ Le foto si leggono solo da loggati, tramite /api/foto/<nome>.
 
 import io
 import re
+import shutil
 import uuid
+from datetime import date, datetime
 from pathlib import Path
 
 from PIL import Image, ImageOps, UnidentifiedImageError
@@ -74,6 +76,35 @@ def salva_foto(contenuto: bytes) -> str:
     miniatura.thumbnail((impostazioni.foto_lato_miniatura, impostazioni.foto_lato_miniatura), Image.LANCZOS)
     miniatura.save(cartella / f"{nome}_mini.jpg", "JPEG", quality=80, optimize=True)
     return f"{nome}.jpg"
+
+
+def data_scatto(contenuto: bytes) -> date | None:
+    """Giorno dello scatto letto dai dati EXIF della foto, se presente e plausibile."""
+    try:
+        exif = Image.open(io.BytesIO(contenuto)).getexif()
+    except Exception:
+        return None
+    # 36867 = DateTimeOriginal (nel blocco Exif 0x8769); 306 = DateTime (data di modifica)
+    valore = exif.get_ifd(0x8769).get(36867) or exif.get(306)
+    if not isinstance(valore, str):
+        return None
+    try:
+        giorno = datetime.strptime(valore.strip()[:19], "%Y:%m:%d %H:%M:%S").date()
+    except ValueError:
+        return None
+    return giorno if date(1990, 1, 1) <= giorno else None
+
+
+def copia_foto(nome: str) -> str | None:
+    """Duplica foto e miniatura con un nuovo nome (così eliminarne una non tocca l'altra)."""
+    if percorso_foto(nome) is None:
+        return None
+    nuovo = uuid.uuid4().hex + ".jpg"
+    cartella = _cartella()
+    shutil.copyfile(cartella / nome, cartella / nuovo)
+    if (cartella / nome_miniatura(nome)).is_file():
+        shutil.copyfile(cartella / nome_miniatura(nome), cartella / nome_miniatura(nuovo))
+    return nuovo
 
 
 def percorso_foto(nome: str) -> Path | None:

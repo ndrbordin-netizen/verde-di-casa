@@ -152,6 +152,10 @@ class Pianta(Base):
     attivita: Mapped[list["Attivita"]] = relationship(
         back_populates="pianta", cascade="all, delete-orphan", order_by="Attivita.data.desc()"
     )
+    diario: Mapped[list["FotoDiario"]] = relationship(
+        back_populates="pianta", cascade="all, delete-orphan",
+        order_by="(FotoDiario.data.desc(), FotoDiario.id.desc())",
+    )
 
 
 class Attivita(Base):
@@ -169,6 +173,23 @@ class Attivita(Base):
     registrata_il: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=adesso_utc)
 
     pianta: Mapped[Pianta] = relationship(back_populates="attivita")
+
+
+class FotoDiario(Base):
+    """Una foto del diario di una pianta, con la data in cui è stata scattata e una nota."""
+
+    __tablename__ = "foto_diario"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    pianta_id: Mapped[int] = mapped_column(ForeignKey("piante.id", ondelete="CASCADE"), index=True)
+    # Nome del file nella cartella foto (vedi app/servizi/foto.py)
+    foto: Mapped[str] = mapped_column(String(80))
+    # Giorno dello scatto: dai dati EXIF della foto se ci sono, altrimenti il giorno del caricamento
+    data: Mapped[date] = mapped_column(Date)
+    nota: Mapped[str | None] = mapped_column(Text)
+    creata_il: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=adesso_utc)
+
+    pianta: Mapped[Pianta] = relationship(back_populates="diario")
 
 
 class ChiamataAI(Base):

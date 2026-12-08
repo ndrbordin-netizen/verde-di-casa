@@ -1,0 +1,118 @@
+<section x-data="paginaDiario" @keydown.window="tasto($event)">
+  <template x-if="caricamento"><div class="centrato-piccolo"><div class="spinner"></div></div></template>
+
+  <template x-if="!caricamento && pianta">
+    <div>
+      <div class="riga-spaziata barra-diario">
+        <a :href="'#/pianta/' + pianta.id" class="bottone-testo">← <span x-text="pianta.nome"></span></a>
+        <div class="selettore" role="group" aria-label="Vista" x-show="foto.length">
+          <button :class="{ attivo: vista === 'griglia' }" @click="scegliVista('griglia')">Griglia</button>
+          <button :class="{ attivo: vista === 'timeline' }" @click="scegliVista('timeline')">Timeline</button>
+        </div>
+      </div>
+
+      <!-- Aggiunta di una foto -->
+      <label class="bottone primario largo bottone-file" x-show="!nuova" style="margin-top: 0">
+        <span>📷 Aggiungi una foto</span>
+        <input type="file" accept="image/*" @change="sceltaFile">
+      </label>
+      <form class="scheda" x-show="nuova" @submit.prevent="inviaNuova">
+        <h2>Nuova foto</h2>
+        <img x-show="nuova" :src="nuova && nuova.anteprima" alt="Anteprima" class="anteprima-foto">
+        <template x-if="nuova">
+          <div>
+            <label for="n-data">Data della foto</label>
+            <input id="n-data" type="date" x-model="nuova.data" :max="oggiIso()">
+            <p class="testo-secondario piccolo">Lascia vuoto per usare la data in cui è stata scattata (o oggi).</p>
+            <label for="n-nota">Nota (facoltativa)</label>
+            <textarea id="n-nota" x-model="nuova.nota" maxlength="2000" placeholder="Es. spuntata una foglia nuova"></textarea>
+          </div>
+        </template>
+        <div class="riga" style="margin-top: 1rem">
+          <button class="bottone primario" type="submit" :disabled="invio" x-text="invio ? 'Caricamento…' : 'Salva'"></button>
+          <button class="bottone" type="button" @click="annullaNuova">Annulla</button>
+        </div>
+      </form>
+
+      <div class="scheda vuoto" x-show="!foto.length && !nuova">
+        <p class="grande" aria-hidden="true">📔</p>
+        <p>Il diario è vuoto.</p>
+        <p class="testo-secondario piccolo">Una foto ogni tanto, sempre dallo stesso punto, ti fa vedere come cresce la pianta.</p>
+      </div>
+
+      <!-- Griglia -->
+      <div class="griglia-diario" x-show="foto.length && vista === 'griglia'">
+        <template x-for="f in foto" :key="f.id">
+          <button class="cella-diario" @click="apri(f)" :aria-label="'Foto del ' + dataLunga(f.data)">
+            <img :src="fotoUrl(f.foto, true)" alt="" loading="lazy">
+            <span class="data-cella" x-text="dataLunga(f.data)"></span>
+          </button>
+        </template>
+      </div>
+
+      <!-- Timeline -->
+      <div class="timeline" x-show="foto.length && vista === 'timeline'">
+        <template x-for="gruppo in mesi" :key="gruppo.titolo">
+          <div>
+            <h3 class="mese-timeline" x-text="gruppo.titolo"></h3>
+            <template x-for="f in gruppo.foto" :key="f.id">
+              <div class="voce-timeline">
+                <div class="punto-timeline" aria-hidden="true"></div>
+                <div class="scheda contenuto-timeline">
+                  <div class="riga-spaziata">
+                    <strong x-text="dataLunga(f.data)"></strong>
+                    <span class="testo-secondario piccolo" x-text="distanza(f)"></span>
+                  </div>
+                  <button class="foto-timeline" @click="apri(f)" aria-label="Ingrandisci">
+                    <img :src="fotoUrl(f.foto)" alt="" loading="lazy">
+                  </button>
+                  <p class="note-pianta" x-show="f.nota" x-text="f.nota"></p>
+                </div>
+              </div>
+            </template>
+          </div>
+        </template>
+      </div>
+
+      <!-- Visualizzatore a tutto schermo -->
+      <template x-if="corrente">
+        <div class="visualizzatore" role="dialog" aria-modal="true" @touchstart="inizioTocco($event)" @touchend="fineTocco($event)">
+          <div class="barra-visualizzatore">
+            <button class="bottone-icona" @click="chiudi" aria-label="Chiudi">✕</button>
+            <span x-text="(foto.length - aperta) + ' di ' + foto.length"></span>
+          </div>
+          <div class="area-foto">
+            <button class="freccia sinistra" @click="vai(-1)" x-show="aperta < foto.length - 1" aria-label="Foto precedente">‹</button>
+            <img :src="fotoUrl(corrente.foto)" :alt="'Foto del ' + dataLunga(corrente.data)">
+            <button class="freccia destra" @click="vai(1)" x-show="aperta > 0" aria-label="Foto successiva">›</button>
+          </div>
+          <div class="dettagli-visualizzatore">
+            <template x-if="!modifica">
+              <div>
+                <strong x-text="dataLunga(corrente.data)"></strong>
+                <p x-show="corrente.nota" x-text="corrente.nota" class="note-pianta"></p>
+                <div class="riga" style="margin-top: 0.75rem">
+                  <button class="bottone piccolo" @click="iniziaModifica">Modifica</button>
+                  <button class="bottone piccolo" @click="usaComePrincipale">Usa come foto principale</button>
+                  <button class="bottone piccolo pericolo" @click="elimina">Elimina</button>
+                </div>
+              </div>
+            </template>
+            <template x-if="modifica">
+              <form @submit.prevent="salvaModifica">
+                <label for="v-data">Data</label>
+                <input id="v-data" type="date" x-model="modifica.data" :max="oggiIso()" required>
+                <label for="v-nota">Nota</label>
+                <textarea id="v-nota" x-model="modifica.nota" maxlength="2000"></textarea>
+                <div class="riga" style="margin-top: 0.75rem">
+                  <button class="bottone primario piccolo" type="submit">Salva</button>
+                  <button class="bottone piccolo" type="button" @click="modifica = null">Annulla</button>
+                </div>
+              </form>
+            </template>
+          </div>
+        </div>
+      </template>
+    </div>
+  </template>
+</section>

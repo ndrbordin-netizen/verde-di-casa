@@ -159,3 +159,20 @@ class PiantaOut(PiantaIn):
     creata_il: datetime
     specie: SpecieBreve
     stanza: StanzaBreve | None = None
+
+
+# --- Diario fotografico ---
+
+class FotoDiarioModifica(Schema):
+    data: date
+    nota: str | None = Field(default=None, max_length=2000)
+
+
+class FotoDiarioOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    pianta_id: int
+    foto: str
+    data: date
+    nota: str | None = None

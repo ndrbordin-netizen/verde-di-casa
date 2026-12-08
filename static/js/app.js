@@ -22,7 +22,7 @@ const MENU = [
 ];
 
 // Sotto-pagine: quale voce del menu resta evidenziata
-const SEZIONE_PADRE = { pianta: "piante", "pianta-modulo": "piante", specie: "piante" };
+const SEZIONE_PADRE = { pianta: "piante", "pianta-modulo": "piante", specie: "piante", diario: "piante" };
 
 // Legge l'hash: "#/piante/12" → { sezione: "piante", parametri: ["12"] }
 function leggiPercorso() {

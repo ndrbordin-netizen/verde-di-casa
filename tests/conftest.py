@@ -36,7 +36,7 @@ def database_pulito():
     """Ogni test parte da un database vuoto con tutte le tabelle (e senza pause del meteo)."""
     from app.servizi import meteo
 
-    meteo._ultimo_errore = 0.0
+    meteo._ultimo_errore = None
     Base.metadata.drop_all(engine)
     Base.metadata.create_all(engine)
     yield

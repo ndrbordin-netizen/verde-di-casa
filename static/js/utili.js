@@ -99,3 +99,15 @@ export const TIPI = {
   controllo: { nome: "Controllo", azione: "Controllare", icona: "🔍" },
   rinvaso: { nome: "Rinvaso", azione: "Rinvasare", icona: "🪴" },
 };
+
+// "2026-12-08" → "dicembre 2026" (titoli dei mesi nella timeline del diario)
+export function meseAnno(iso) {
+  if (!iso) return "";
+  const d = daIso(iso);
+  return `${MESI_LUNGHI[d.getMonth()]} ${d.getFullYear()}`;
+}
+
+// Giorni tra due date ISO (b - a)
+export function giorniTra(a, b) {
+  return Math.round((daIso(b) - daIso(a)) / 86400000);
+}

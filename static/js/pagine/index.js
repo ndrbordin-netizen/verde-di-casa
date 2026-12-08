@@ -2,6 +2,7 @@
 // Ogni pagina esporta una funzione che restituisce l'oggetto del componente.
 
 import { paginaCasa } from "./casa.js";
+import { paginaDiario } from "./diario.js";
 import { paginaImpostazioni } from "./impostazioni.js";
 import { paginaOggi } from "./oggi.js";
 import { paginaPianta } from "./pianta.js";
@@ -11,6 +12,7 @@ import { paginaSpecie } from "./specie.js";
 
 export function registraPagine(Alpine) {
   Alpine.data("paginaCasa", paginaCasa);
+  Alpine.data("paginaDiario", paginaDiario);
   Alpine.data("paginaImpostazioni", paginaImpostazioni);
   Alpine.data("paginaOggi", paginaOggi);
   Alpine.data("paginaPiante", paginaPiante);

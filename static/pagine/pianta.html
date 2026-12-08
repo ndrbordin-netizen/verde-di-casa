@@ -121,6 +121,27 @@
         </ul>
       </div>
 
+      <!-- Diario fotografico (anteprima) -->
+      <div class="scheda">
+        <div class="riga-spaziata">
+          <h2 style="margin: 0">Diario</h2>
+          <a :href="'#/diario/' + pianta.id" class="bottone-testo"
+             x-text="diario.length ? `Apri (${diario.length} foto) →` : 'Apri →'"></a>
+        </div>
+        <template x-if="diario.length">
+          <a class="striscia-diario" :href="'#/diario/' + pianta.id" aria-label="Apri il diario">
+            <template x-for="f in diario.slice(0, 4)" :key="f.id">
+              <img :src="fotoUrl(f.foto, true)" :alt="'Foto del ' + dataLunga(f.data)" loading="lazy">
+            </template>
+          </a>
+        </template>
+        <p class="testo-secondario piccolo" x-show="diario.length"
+           x-text="'Ultima foto: ' + dataLunga(diario.length ? diario[0].data : '')"></p>
+        <p class="testo-secondario piccolo" x-show="!diario.length">
+          Ancora nessuna foto: aggiungine una ogni tanto per vedere come cresce.
+        </p>
+      </div>
+
       <!-- Storico -->
       <div class="scheda" x-show="storico.length">
         <h2>Storico</h2>

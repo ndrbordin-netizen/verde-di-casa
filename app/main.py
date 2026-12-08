@@ -15,7 +15,7 @@ from sqlalchemy import text
 from starlette.middleware.sessions import SessionMiddleware
 
 from app import auth
-from app.api import ai, casa, cure, piante, specie
+from app.api import ai, casa, cure, diario, piante, specie
 from app.config import CARTELLA_PROGETTO, impostazioni
 from app.db import engine
 
@@ -51,6 +51,7 @@ app.include_router(specie.router)
 app.include_router(piante.router)
 app.include_router(cure.router)
 app.include_router(ai.router)
+app.include_router(diario.router)
 
 
 @app.get("/health", include_in_schema=False)

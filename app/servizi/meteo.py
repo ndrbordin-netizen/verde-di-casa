@@ -27,7 +27,9 @@ TIMEOUT_SECONDI = 6.0
 # Dopo un errore di Open-Meteo aspetta un po' prima di riprovare: altrimenti, con il
 # servizio giù, ogni pagina resterebbe ferma fino al timeout.
 PAUSA_DOPO_ERRORE_SECONDI = 15 * 60
-_ultimo_errore: float = 0.0
+# None = nessun errore recente. (Non 0.0: time.monotonic() parte da zero all'avvio della
+# macchina, e nei primi 15 minuti dopo un riavvio il meteo sarebbe stato considerato "in pausa".)
+_ultimo_errore: float | None = None
 VALIDITA_CACHE = timedelta(hours=3)
 VALIDITA_MASSIMA_CACHE = timedelta(days=2)
 
@@ -147,7 +149,7 @@ def previsioni(db: Session, lat: float | None, lon: float | None) -> Previsioni 
         return None
 
     global _ultimo_errore
-    if time.monotonic() - _ultimo_errore < PAUSA_DOPO_ERRORE_SECONDI:
+    if _ultimo_errore is not None and time.monotonic() - _ultimo_errore < PAUSA_DOPO_ERRORE_SECONDI:
         return ripiego()
 
     try:
