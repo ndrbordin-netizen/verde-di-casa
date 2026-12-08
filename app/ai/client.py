@@ -33,6 +33,14 @@ T = TypeVar("T", bound=BaseModel)
 # Beta di Anthropic per ripetere su un modello di riserva le richieste rifiutate
 # per errore dai filtri di sicurezza ("fallbacks": "default" sceglie il modello da sé).
 BETA_FALLBACK = "server-side-fallback-2026-07-01"
+# Modelli che non hanno il fallback: il parametro non va proprio inviato
+SENZA_FALLBACK = ("haiku",)
+
+
+def usa_fallback() -> bool:
+    """True se chiedere il fallback: attivo nelle impostazioni e supportato dal modello."""
+    modello = impostazioni.anthropic_model.lower()
+    return impostazioni.ai_fallback_rifiuto and not any(m in modello for m in SENZA_FALLBACK)
 
 # Tentativi automatici dell'SDK sugli errori temporanei (sovraccarico, rete...).
 # Pochi, perché dall'altra parte c'è una persona che aspetta col telefono in mano.
@@ -197,7 +205,7 @@ def chiama_strutturato(
         "messages": [{"role": "user", "content": contenuto}],
         "output_format": schema,
     }
-    if impostazioni.ai_fallback_rifiuto:
+    if usa_fallback():
         parametri["betas"] = [BETA_FALLBACK]
         parametri["fallbacks"] = "default"
 

@@ -220,6 +220,14 @@ def test_fallback_disattivabile(client_loggato, ai_attiva, monkeypatch):
     assert "fallbacks" not in finto.chiamate[0] and "betas" not in finto.chiamate[0]
 
 
+def test_niente_fallback_con_haiku(client_loggato, ai_attiva, monkeypatch):
+    monkeypatch.setattr(impostazioni, "anthropic_model", "claude-haiku-5-5")
+    finto = ai_attiva(ClientFinto(risposta_ai()))
+    client_loggato.post("/api/ai/scheda", json={"nome": "pothos"})
+    assert finto.chiamate[0]["model"] == "claude-haiku-5-5"
+    assert "fallbacks" not in finto.chiamate[0] and "betas" not in finto.chiamate[0]
+
+
 @pytest.mark.parametrize(
     "errore, codice, testo",
     [

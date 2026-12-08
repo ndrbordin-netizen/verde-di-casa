@@ -304,15 +304,28 @@ L'elenco completo e commentato è in [`.env.example`](.env.example). Le principa
 | `CARTELLA_FOTO` | dove salvare le foto | `dati/foto` (sul server il volume `/dati/foto`) |
 | `ANTHROPIC_API_KEY` | chiave API, **solo sul server** | vuota = AI spenta |
 | `ANTHROPIC_MODEL` | nome del modello con visione | vuoto = AI spenta |
-| `AI_PREZZO_INPUT_MTOK` / `AI_PREZZO_OUTPUT_MTOK` | prezzi per il costo stimato | `4` / `20` dollari per milione di token |
+| `AI_PREZZO_INPUT_MTOK` / `AI_PREZZO_OUTPUT_MTOK` | prezzi per il costo stimato | `0.10` / `0.50` dollari per milione di token (Haiku 5.5) |
 | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | chiavi per le notifiche | vuote = notifiche spente |
 | `VAPID_SUBJECT` | contatto richiesto dai servizi push | da cambiare con un tuo `mailto:` |
 | `ORA_PROMEMORIA` / `FUSO_ORARIO` | orario del promemoria | `8` / `Europe/Rome` |
 | `SCHEDULER_ATTIVO` | scheduler interno dei promemoria | `false` (sul server `true`) |
 | `CRON_TOKEN` | protegge `/api/cron/promemoria` | vuoto = endpoint spento |
 
-Se cambi modello AI, aggiorna anche i due prezzi: servono solo per la stima mostrata in
-Impostazioni (il costo reale è nella console di Anthropic).
+### Modello AI e costi
+
+Il modello predefinito è **Claude Haiku 5.5** (`claude-haiku-5-5`), il più economico: meno di un
+centesimo per riconoscimento o diagnosi. Se i riconoscimenti non ti convincono, cambia
+`ANTHROPIC_MODEL` nel `.env` e aggiorna i due prezzi, poi `docker compose up -d`:
+
+| Modello | `ANTHROPIC_MODEL` | Prezzi (`AI_PREZZO_INPUT_MTOK` / `AI_PREZZO_OUTPUT_MTOK`) | Costo indicativo per chiamata |
+| --- | --- | --- | --- |
+| Haiku 5.5 | `claude-haiku-5-5` | `0.10` / `0.50` | meno di 1 centesimo |
+| Sonnet 5.5 | `claude-sonnet-5-5` | `2` / `10` | 3–4 centesimi |
+| Opus 5.5 | `claude-opus-5-5` | `4` / `20` | 6–7 centesimi |
+
+I prezzi servono solo per la stima mostrata in Impostazioni; il costo reale è nella console di
+Anthropic, dove conviene anche impostare un limite di spesa mensile. L'API è a consumo con
+crediti prepagati (l'abbonamento a Claude non la include).
 
 ## Sicurezza e privacy
 
@@ -361,7 +374,7 @@ l'effetto di ogni regola.
 | L'app non parte: "SECRET_KEY non impostata" | imposta `SECRET_KEY` nel file `.env` e rilancia `docker compose up -d` |
 | Il sito non si apre in HTTPS | controlla che il record DNS punti all'IP della VPS e che le porte 80 e 443 siano aperte; dettagli in `docker compose logs caddy` |
 | In Impostazioni l'AI risulta "Non attiva" | mancano `ANTHROPIC_API_KEY` o `ANTHROPIC_MODEL` |
-| Errori AI su "modello non disponibile" | controlla il nome in `ANTHROPIC_MODEL`; se il modello non supporta il fallback metti `AI_FALLBACK_RIFIUTO=false` |
+| Errori AI su "modello non disponibile" | controlla il nome in `ANTHROPIC_MODEL`; con un modello non Haiku che non supporta il fallback metti `AI_FALLBACK_RIFIUTO=false` |
 | Su iPhone manca il tasto per attivare le notifiche | apri l'app dall'icona sulla schermata Home, non da Safari (iOS 16.4+) |
 | Notifiche bloccate | riabilitale nelle impostazioni del telefono (Notifiche → Verde di Casa), poi *Attiva* |
 | La notifica di prova non arriva su iPhone | imposta `VAPID_SUBJECT` con un tuo `mailto:` vero, poi disattiva e riattiva |
