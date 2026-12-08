@@ -86,7 +86,40 @@ nessuna notifica vera. Per eseguirli su PostgreSQL (il database indicato viene s
 TEST_DATABASE_URL=postgresql://utente@localhost/verde_test .venv/bin/pytest
 ```
 
-## Installazione su Aruba Cloud (VPS), passo per passo
+## Installazione con Coolify (consigliata se sul server c'è Coolify)
+
+Coolify costruisce l'app dal `Dockerfile`, gestisce l'HTTPS e fa i backup del database.
+In questo caso **non** si usano `docker-compose.yml` e `Caddyfile`.
+
+1. **Database**: nel progetto di Coolify, *+ New* → *PostgreSQL* → *Start*. Copia il
+   **Postgres URL (internal)**.
+2. **App**: *+ New* → *Private Repository (with GitHub App)* → repository `verde-di-casa`,
+   branch `claude/wizardly-dirac-zmvlwd`, Build Pack **Dockerfile**, porta esposta **8000**.
+   In *Domains* metti `https://piante.tuodominio.it` (record DNS A verso l'IP del server).
+3. **Persistent Storage** dell'app: *+ Add* → *Volume Mount*, destinazione `/dati/foto`.
+4. **Environment Variables** dell'app:
+   ```
+   DATABASE_URL=<Postgres URL (internal) del passo 1>
+   APP_PASSWORD=<password per entrare>
+   SECRET_KEY=<stringa casuale lunga>
+   COOKIE_SICURO=true
+   SCHEDULER_ATTIVO=true
+   CARTELLA_FOTO=/dati/foto
+   ANTHROPIC_API_KEY=<chiave Anthropic, facoltativa>
+   ANTHROPIC_MODEL=claude-haiku-5-5
+   AI_PREZZO_INPUT_MTOK=0.10
+   AI_PREZZO_OUTPUT_MTOK=0.50
+   VAPID_SUBJECT=mailto:<tuo indirizzo>
+   ```
+5. **Deploy**. Poi dal *Terminal* dell'app: `python scripts/genera_vapid.py`, copia le due righe
+   tra le variabili (`VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`) e fai **Redeploy**.
+6. **Backup**: nella risorsa PostgreSQL, scheda *Backups*, attiva un backup giornaliero.
+   Le foto stanno nel volume del passo 3: copialo ogni tanto (vedi la sezione Backup qui sotto).
+
+Verifica, installazione sul telefono e prima configurazione sono uguali ai passi 5–7 della
+procedura senza Coolify.
+
+## Installazione su Aruba Cloud (VPS) senza Coolify, passo per passo
 
 Sul server girano tre container gestiti da Docker Compose (`docker-compose.yml`):
 
