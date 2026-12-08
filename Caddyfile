@@ -1,0 +1,6 @@
+# Caddy: ottiene e rinnova da solo il certificato HTTPS (Let's Encrypt) per il dominio
+# indicato in DOMINIO e inoltra le richieste all'app.
+{$DOMINIO} {
+	encode zstd gzip
+	reverse_proxy app:8000
+}

@@ -1,7 +1,7 @@
 """Data e ora "di casa" (fuso orario configurato, di default Europe/Rome).
 
 Tutto il codice che ha bisogno di "oggi" passa da qui: così il server può stare in UTC
-(come su Render) senza sbagliare giorno a cavallo della mezzanotte.
+(come nei container Docker) senza sbagliare giorno a cavallo della mezzanotte.
 """
 
 from datetime import date, datetime

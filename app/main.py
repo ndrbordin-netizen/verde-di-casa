@@ -1,7 +1,7 @@
 """Punto di ingresso dell'app FastAPI.
 
 - /api/...       API JSON (tutte protette dal login, tranne /api/auth)
-- /health        controllo di salute per Render
+- /health        controllo di salute (usato da Docker)
 - /              PWA (index.html), più manifest e service worker alla radice
 - /static/...    file statici dell'interfaccia
 """
@@ -23,7 +23,7 @@ from app.servizi import promemoria
 
 CARTELLA_STATIC = CARTELLA_PROGETTO / "static"
 
-# Messaggi dell'app (promemoria, errori AI e push) visibili nei log di Render
+# Messaggi dell'app (promemoria, errori AI e push) visibili nei log (docker compose logs app)
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("verde")
 
@@ -39,7 +39,7 @@ async def ciclo_vita(_app: FastAPI):
     if impostazioni.push_configurato and "example.com" in impostazioni.vapid_subject:
         log.warning("VAPID_SUBJECT è ancora l'indirizzo di esempio: impostane uno tuo "
                     "(mailto:...), alcuni servizi push (Apple) potrebbero rifiutare le notifiche")
-    # Promemoria delle 8:00. Su Render c'è una sola istanza, quindi un solo scheduler;
+    # Promemoria delle 8:00. L'app gira in un solo processo, quindi un solo scheduler;
     # in ogni caso il registro giornaliero impedisce invii doppi.
     if impostazioni.scheduler_attivo:
         promemoria.avvia_scheduler()
@@ -75,7 +75,7 @@ app.include_router(push.router_cron)
 
 @app.get("/health", include_in_schema=False)
 def health():
-    """Usato da Render per sapere se l'app è viva: controlla anche il database."""
+    """Usato da Docker per sapere se l'app è viva: controlla anche il database."""
     try:
         with engine.connect() as conn:
             conn.execute(text("SELECT 1"))

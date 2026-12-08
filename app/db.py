@@ -1,6 +1,6 @@
 """Connessione al database con SQLAlchemy 2.
 
-In locale SQLite, su Render PostgreSQL: il codice è lo stesso.
+In locale SQLite, sul server PostgreSQL: il codice è lo stesso.
 """
 
 from collections.abc import Iterator

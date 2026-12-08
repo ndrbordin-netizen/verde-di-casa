@@ -38,7 +38,7 @@ class Impostazioni(BaseSettings):
     database_url: str = f"sqlite:///{CARTELLA_PROGETTO / 'dati' / 'verde.db'}"
 
     # --- Foto ---
-    # Cartella delle foto: su Render il percorso del disco persistente (es. /var/data/foto).
+    # Cartella delle foto: con Docker è il volume /dati/foto (impostato da docker-compose.yml).
     cartella_foto: Path = CARTELLA_PROGETTO / "dati" / "foto"
     foto_lato_massimo: int = 1600
     foto_lato_miniatura: int = 400
@@ -78,7 +78,7 @@ class Impostazioni(BaseSettings):
     @field_validator("database_url")
     @classmethod
     def normalizza_database_url(cls, valore: str) -> str:
-        """Render fornisce URL del tipo postgres://...: SQLAlchemy vuole postgresql+psycopg://..."""
+        """Accetta URL postgres://... o postgresql://...: SQLAlchemy vuole postgresql+psycopg://..."""
         if valore.startswith("postgres://"):
             valore = "postgresql+psycopg://" + valore[len("postgres://"):]
         elif valore.startswith("postgresql://"):

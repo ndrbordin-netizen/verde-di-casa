@@ -1,12 +1,12 @@
 """Genera una coppia di chiavi VAPID per le notifiche push.
 
-Uso (dalla cartella del progetto, con l'ambiente virtuale attivo):
+Uso, dalla cartella del progetto:
 
-    python scripts/genera_vapid.py
+    python scripts/genera_vapid.py                                  # in locale, con l'ambiente virtuale attivo
+    docker compose run --rm --no-deps app python scripts/genera_vapid.py   # sul server
 
-Copia le due righe stampate nel file .env (in locale) oppure nelle variabili d'ambiente
-del servizio su Render. Genera le chiavi UNA volta sola: se le cambi, i dispositivi già
-iscritti smettono di ricevere le notifiche e vanno riattivati da Impostazioni.
+Copia le due righe stampate nel file .env. Genera le chiavi UNA volta sola: se le cambi,
+i dispositivi già iscritti smettono di ricevere le notifiche e vanno riattivati da Impostazioni.
 La chiave privata è un segreto: non metterla nel repository.
 """
 

@@ -1,0 +1,61 @@
+# Verde di Casa su un server (es. Aruba Cloud VPS): app + PostgreSQL + Caddy (HTTPS automatico).
+#
+# Uso sul server, nella cartella del progetto con il file .env compilato:
+#   docker compose up -d --build
+# Le variabili vengono lette dal file .env (vedi .env.example, sezione "Server").
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: verde
+      POSTGRES_DB: verde
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?imposta POSTGRES_PASSWORD nel file .env}
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U verde -d verde"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    # Nessuna porta pubblicata: il database è raggiungibile solo dall'app
+
+  app:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      # Questi valori hanno la precedenza su quelli del file .env
+      DATABASE_URL: postgresql://verde:${POSTGRES_PASSWORD}@db:5432/verde
+      CARTELLA_FOTO: /dati/foto
+      COOKIE_SICURO: "true"
+      SCHEDULER_ATTIVO: "true"
+    volumes:
+      - foto:/dati/foto
+    depends_on:
+      db:
+        condition: service_healthy
+    # Nessuna porta pubblicata: dall'esterno si passa solo da Caddy
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMINIO: ${DOMINIO:?imposta DOMINIO nel file .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_dati:/data
+      - caddy_config:/config
+    depends_on:
+      - app
+
+volumes:
+  postgres:
+  foto:
+  caddy_dati:   # certificati HTTPS
+  caddy_config:

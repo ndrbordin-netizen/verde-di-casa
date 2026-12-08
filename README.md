@@ -33,7 +33,8 @@ diario e notifiche restano attivi.
 ## Tecnologie
 
 - Python 3.12+ con FastAPI, SQLAlchemy 2 e Alembic (migrazioni del database)
-- SQLite in locale, PostgreSQL su Render
+- SQLite in locale, PostgreSQL sul server
+- Server: Docker Compose con Caddy (HTTPS automatico), pensato per una VPS Aruba Cloud
 - Interfaccia HTML + JavaScript + Alpine.js, senza passaggi di build
 - AI: API di Anthropic con visione (risposte in JSON strutturato)
 - Meteo: [Open-Meteo](https://open-meteo.com) (gratuito, senza chiave)
@@ -65,9 +66,9 @@ cartella `dati/`, esclusa da git.
 
 Facoltativo in locale:
 - **AI**: imposta `ANTHROPIC_API_KEY` nel `.env` (`ANTHROPIC_MODEL` è già compilato).
-- **Notifiche**: genera le chiavi VAPID (vedi il passo 1 del deploy), mettile nel `.env` con
+- **Notifiche**: genera le chiavi VAPID con `.venv/bin/python scripts/genera_vapid.py`, mettile nel `.env` con
   `SCHEDULER_ATTIVO=true`. Il browser del computer accetta le notifiche su `http://localhost`;
-  sul telefono serve HTTPS, quindi conviene provarle direttamente su Render.
+  sul telefono serve HTTPS, quindi conviene provarle direttamente sul server.
 
 Per aprire l'app dal telefono sulla rete di casa avvia con `--host 0.0.0.0` e apri
 `http://IP-DEL-COMPUTER:8000`. Senza HTTPS però non si installa come app e non riceve notifiche.
@@ -85,101 +86,208 @@ nessuna notifica vera. Per eseguirli su PostgreSQL (il database indicato viene s
 TEST_DATABASE_URL=postgresql://utente@localhost/verde_test .venv/bin/pytest
 ```
 
-## Deploy su Render, passo per passo
+## Installazione su Aruba Cloud (VPS), passo per passo
 
-Il file `render.yaml` descrive tutto: servizio web, database PostgreSQL e disco persistente
-per le foto. Il disco richiede un piano a pagamento per il servizio web (*Starter*), e anche il
-database ha un piano a pagamento: controlla i prezzi aggiornati su render.com prima di confermare.
+Sul server girano tre container gestiti da Docker Compose (`docker-compose.yml`):
 
-### 1. Prepara le chiavi
+- **app**: Verde di Casa (immagine costruita dal `Dockerfile`);
+- **db**: PostgreSQL 16, raggiungibile solo dall'app;
+- **caddy**: riceve il traffico sulle porte 80 e 443, ottiene e rinnova da solo il certificato
+  HTTPS gratuito (Let's Encrypt) e inoltra le richieste all'app.
 
-Sul tuo computer, nella cartella del progetto:
+Database, foto e certificati stanno in volumi Docker e restano al loro posto tra un
+aggiornamento e l'altro. L'HTTPS è indispensabile: senza, il telefono non installa l'app e
+non riceve notifiche.
+
+### Cosa serve
+
+- Una **Cloud VPS** di Aruba Cloud con **Ubuntu 24.04 LTS** (o 22.04). Basta il taglio più
+  piccolo con almeno 1 GB di RAM; 2 GB danno più margine.
+- Un **dominio o sottodominio** (es. `piante.tuodominio.it`), anche registrato su Aruba.
+- La chiave API di Anthropic, se vuoi le funzioni AI (console.anthropic.com → *API Keys*).
+
+### 1. Crea la VPS e collega il dominio
+
+1. Dal pannello di Aruba Cloud crea la Cloud VPS con Ubuntu e annota il suo **indirizzo IP
+   pubblico** e la password di `root` (oppure carica la tua chiave SSH, più sicura).
+2. Nella gestione DNS del dominio aggiungi un **record A**: nome `piante` (o quello che
+   preferisci), valore l'IP della VPS. La propagazione richiede da pochi minuti a qualche ora;
+   controlla con `ping piante.tuodominio.it` che risponda l'IP giusto prima del passo 4.
+
+### 2. Prepara il server
+
+Collegati dal tuo computer:
 
 ```bash
-.venv/bin/python scripts/genera_vapid.py
+ssh root@IP-DELLA-VPS
 ```
 
-Lo script stampa due righe, `VAPID_PUBLIC_KEY=...` e `VAPID_PRIVATE_KEY=...`: tienile da parte.
-Generale **una volta sola**: se in futuro le cambi, ogni telefono dovrà riattivare le notifiche.
-La chiave privata è un segreto: non metterla nel repository.
+Aggiorna il sistema, installa Docker e apri solo le porte necessarie (SSH, HTTP, HTTPS):
 
-Ti servono anche:
-- una password lunga per entrare nell'app;
-- la chiave API di Anthropic (console.anthropic.com → *API Keys*), se vuoi le funzioni AI.
+```bash
+apt update && apt -y upgrade
+```
 
-### 2. Crea il Blueprint
+```bash
+curl -fsSL https://get.docker.com | sh
+```
 
-1. Accedi a [dashboard.render.com](https://dashboard.render.com) e collega il tuo account GitHub.
-2. **New → Blueprint**, scegli il repository `verde-di-casa` e il branch da pubblicare.
-3. Render legge `render.yaml` e mostra cosa creerà: il servizio `verde-di-casa`,
-   il database `verde-di-casa-db` e il disco `dati-verde`.
-4. Ti chiede i valori delle variabili segrete (quelle con `sync: false` nel file):
+```bash
+ufw allow OpenSSH && ufw allow 80/tcp && ufw allow 443 && ufw --force enable
+```
 
-   | Variabile | Valore |
-   | --- | --- |
-   | `APP_PASSWORD` | la password per entrare |
-   | `ANTHROPIC_API_KEY` | la chiave di Anthropic (puoi lasciarla vuota e aggiungerla dopo) |
-   | `VAPID_PUBLIC_KEY` | la prima riga stampata dallo script |
-   | `VAPID_PRIVATE_KEY` | la seconda riga |
-   | `VAPID_SUBJECT` | `mailto:` seguito da un tuo indirizzo email |
+### 3. Scarica il progetto e compila il file `.env`
 
-   `SECRET_KEY` e `CRON_TOKEN` le genera Render; `DATABASE_URL` arriva dal database.
-5. Conferma con **Apply**. Il primo deploy richiede qualche minuto: a ogni avvio vengono
-   applicate le migrazioni del database (`alembic upgrade head`) e poi parte l'app.
+```bash
+git clone https://github.com/ndrbordin-netizen/verde-di-casa.git /opt/verde-di-casa
+```
 
-Per cambiare una variabile in seguito: servizio `verde-di-casa` → scheda **Environment** →
-modifica → **Save Changes** (il servizio si riavvia da solo).
+Se il repository è privato, git chiede utente e password: come password usa un *token* di
+GitHub (GitHub → *Settings* → *Developer settings* → *Personal access tokens*, con permesso di
+sola lettura sul repository).
 
-### 3. Verifica
+```bash
+cd /opt/verde-di-casa && cp .env.example .env
+```
 
-- Apri l'indirizzo del servizio (`https://verde-di-casa-xxxx.onrender.com`): deve comparire
-  la schermata di accesso.
-- `https://.../health` deve rispondere `{"stato":"ok","database":true}`.
-- Nella scheda **Logs** deve esserci `Scheduler dei promemoria attivo (ore 8:00, Europe/Rome)`
-  e **non** l'avviso su `VAPID_SUBJECT`.
+Genera i valori casuali che ti servono (ogni comando stampa una stringa da copiare):
 
-### 4. Installa l'app sul telefono
+```bash
+python3 -c "import secrets; print(secrets.token_urlsafe(48))"
+```
 
-- **iPhone (iOS 16.4 o successivo)**: apri l'indirizzo in **Safari**, tocca *Condividi* →
+```bash
+python3 -c "import secrets; print(secrets.token_hex(24))"
+```
+
+Apri il file con `nano .env` e compila:
+
+| Variabile | Valore |
+| --- | --- |
+| `DOMINIO` | il dominio del passo 1, senza `https://` (es. `piante.tuodominio.it`) |
+| `POSTGRES_PASSWORD` | la stringa del secondo comando (solo lettere e numeri) |
+| `APP_PASSWORD` | la password per entrare nell'app |
+| `SECRET_KEY` | la stringa del primo comando |
+| `ANTHROPIC_API_KEY` | la chiave di Anthropic (puoi lasciarla vuota e aggiungerla dopo) |
+| `VAPID_SUBJECT` | `mailto:` seguito da un tuo indirizzo email |
+| `CRON_TOKEN` | facoltativo, solo se userai il cron esterno (un'altra stringa del primo comando) |
+
+Salva con Ctrl+O, Invio, e esci con Ctrl+X. Poi costruisci l'immagine e genera le chiavi
+delle notifiche:
+
+```bash
+docker compose build
+```
+
+```bash
+docker compose run --rm --no-deps app python scripts/genera_vapid.py
+```
+
+Copia le due righe stampate (`VAPID_PUBLIC_KEY=...` e `VAPID_PRIVATE_KEY=...`) nel file `.env`
+al posto di quelle vuote. Generale **una volta sola**: se in futuro le cambi, ogni telefono
+dovrà riattivare le notifiche. Il file `.env` contiene tutti i segreti: resta solo sul server.
+
+### 4. Avvia
+
+```bash
+docker compose up -d
+```
+
+Al primo avvio vengono create le tabelle del database e Caddy chiede il certificato HTTPS
+(servono il record DNS già attivo e le porte 80 e 443 aperte).
+
+### 5. Verifica
+
+```bash
+docker compose ps
+```
+
+I tre servizi devono risultare `Up`, con `app` e `db` in stato `healthy`. Poi:
+
+- `https://piante.tuodominio.it/health` deve rispondere `{"stato":"ok","database":true}`;
+- aprendo il dominio nel browser compare la schermata di accesso, con il lucchetto;
+- `docker compose logs app | grep Scheduler` deve mostrare
+  `Scheduler dei promemoria attivo (ore 8:00, Europe/Rome)`, e nei log non deve esserci
+  l'avviso su `VAPID_SUBJECT`.
+
+Se il certificato non arriva, guarda `docker compose logs caddy`: quasi sempre il dominio non
+punta ancora all'IP della VPS o una porta è chiusa.
+
+### 6. Installa l'app sul telefono
+
+- **iPhone (iOS 16.4 o successivo)**: apri il dominio in **Safari**, tocca *Condividi* →
   *Aggiungi alla schermata Home*. Apri Verde di Casa **dall'icona**, entra, tocca **Altro** in
   basso e, nella sezione *Notifiche*, **Attiva le notifiche**. Su iPhone le notifiche funzionano
   solo dall'app aggiunta alla schermata Home, non da Safari.
-- **Android**: apri l'indirizzo in Chrome, menu ⋮ → *Installa app* (o *Aggiungi a schermata
+- **Android**: apri il dominio in Chrome, menu ⋮ → *Installa app* (o *Aggiungi a schermata
   Home*), poi attiva le notifiche da **Altro** come sopra.
 
 Con **Invia una prova** controlli subito che le notifiche arrivino. Ogni dispositivo va
 attivato una volta; l'elenco dei dispositivi iscritti è nella stessa sezione.
 
-### 5. Prima configurazione
+### 7. Prima configurazione
 
 1. **Casa**: città (per il meteo) e periodo del riscaldamento.
 2. **Stanze**: una per ogni ambiente con piante, con esposizione e termosifone.
 3. **Piante**: **+ Pianta** → da una foto (AI) oppure a mano, e scegli la stanza.
 
-### Aggiornamenti
+### Comandi utili
 
-Ogni push sul branch collegato fa partire un nuovo deploy (*Auto-Deploy* di Render). Le
-migrazioni del database vengono applicate da sole all'avvio. Se un riavvio avviene dopo le
-8:00, il promemoria del giorno parte subito all'avvio (fino alle 12), e mai due volte.
+Tutti dalla cartella `/opt/verde-di-casa`:
+
+| Cosa | Comando |
+| --- | --- |
+| Aggiornare l'app all'ultima versione | `git pull && docker compose up -d --build` |
+| Vedere i log dell'app | `docker compose logs -f app` |
+| Riavviare | `docker compose restart app` |
+| Cambiare una variabile | modifica `.env`, poi `docker compose up -d` |
+| Fermare tutto | `docker compose down` (i dati restano nei volumi) |
+
+All'avvio le migrazioni del database vengono applicate da sole. Se un riavvio avviene dopo le
+8:00, il promemoria del giorno parte subito (fino alle 12), e mai due volte. I container
+ripartono da soli anche dopo un riavvio della VPS.
+
+### Backup
+
+Lo script `scripts/backup.sh` salva il database (dump SQL) e tutte le foto nella cartella
+`backup/`, tenendo gli ultimi 14 giorni:
+
+```bash
+sh scripts/backup.sh
+```
+
+Per farlo ogni notte alle 3, apri `crontab -e` e aggiungi la riga:
+
+```
+0 3 * * * cd /opt/verde-di-casa && sh scripts/backup.sh >> backup.log 2>&1
+```
+
+I backup stanno sulla stessa VPS: ogni tanto copiane uno sul tuo computer, per esempio con
+
+```bash
+scp -r root@IP-DELLA-VPS:/opt/verde-di-casa/backup ./backup-verde
+```
+
+oppure attiva anche i backup o gli snapshot della VPS offerti da Aruba Cloud.
+
+Per ripristinare (sostituisce i dati attuali con quelli del backup):
+
+```bash
+sh scripts/ripristina.sh backup/database-AAAA-MM-GG.sql.gz backup/foto-AAAA-MM-GG.tar.gz
+```
 
 ### Cron esterno di riserva (facoltativo)
 
-Lo scheduler interno basta. Se vuoi una garanzia in più, crea un cron gratuito
-(es. cron-job.org) ogni giorno alle 8:05 ora italiana che chiama:
+Lo scheduler interno basta. Se vuoi una garanzia in più, imposta `CRON_TOKEN` nel `.env` e
+crea un cron gratuito (es. cron-job.org) ogni giorno alle 8:05 ora italiana che chiama:
 
 ```
-POST https://TUO-INDIRIZZO/api/cron/promemoria
-X-Cron-Token: <valore di CRON_TOKEN, nella scheda Environment di Render>
+POST https://piante.tuodominio.it/api/cron/promemoria
+X-Cron-Token: <valore di CRON_TOKEN>
 ```
 
 Se il servizio non permette header personalizzati, usa `GET .../api/cron/promemoria?token=...`.
 Il promemoria non parte mai due volte nello stesso giorno, chiunque lo avvii per primo.
-
-### Backup
-
-- Il database PostgreSQL di Render ha backup automatici, con durata che dipende dal piano.
-- Le foto stanno sul disco persistente (`/var/data/foto`), di cui Render conserva snapshot
-  periodici; puoi anche copiarle dalla *Shell* del servizio.
 
 ## Variabili d'ambiente
 
@@ -189,16 +297,18 @@ L'elenco completo e commentato è in [`.env.example`](.env.example). Le principa
 | --- | --- | --- |
 | `APP_PASSWORD` | password dell'unico utente | nessuno (obbligatoria) |
 | `SECRET_KEY` | firma del cookie di sessione | valore di sviluppo; in produzione l'app non parte senza |
-| `COOKIE_SICURO` | cookie solo su HTTPS | `false` (su Render `true`) |
-| `DATABASE_URL` | database | SQLite in `dati/verde.db` |
-| `CARTELLA_FOTO` | dove salvare le foto | `dati/foto` (su Render `/var/data/foto`) |
+| `DOMINIO` | dominio del server, per HTTPS | solo server |
+| `POSTGRES_PASSWORD` | password del database sul server | solo server |
+| `COOKIE_SICURO` | cookie solo su HTTPS | `false` (sul server `true`) |
+| `DATABASE_URL` | database | SQLite in `dati/verde.db` (sul server PostgreSQL) |
+| `CARTELLA_FOTO` | dove salvare le foto | `dati/foto` (sul server il volume `/dati/foto`) |
 | `ANTHROPIC_API_KEY` | chiave API, **solo sul server** | vuota = AI spenta |
 | `ANTHROPIC_MODEL` | nome del modello con visione | vuoto = AI spenta |
 | `AI_PREZZO_INPUT_MTOK` / `AI_PREZZO_OUTPUT_MTOK` | prezzi per il costo stimato | `4` / `20` dollari per milione di token |
 | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | chiavi per le notifiche | vuote = notifiche spente |
 | `VAPID_SUBJECT` | contatto richiesto dai servizi push | da cambiare con un tuo `mailto:` |
 | `ORA_PROMEMORIA` / `FUSO_ORARIO` | orario del promemoria | `8` / `Europe/Rome` |
-| `SCHEDULER_ATTIVO` | scheduler interno dei promemoria | `false` (su Render `true`) |
+| `SCHEDULER_ATTIVO` | scheduler interno dei promemoria | `false` (sul server `true`) |
 | `CRON_TOKEN` | protegge `/api/cron/promemoria` | vuoto = endpoint spento |
 
 Se cambi modello AI, aggiorna anche i due prezzi: servono solo per la stima mostrata in
@@ -231,9 +341,11 @@ app/
   dati/              catalogo iniziale delle specie
 alembic/             migrazioni del database
 static/              PWA: index.html, pagine, JavaScript, CSS, icone, service worker
-scripts/             generazione delle chiavi VAPID e delle icone
+scripts/             chiavi VAPID, icone, backup e ripristino
 tests/               test automatici (pytest)
-render.yaml          configurazione di Render
+Dockerfile           immagine dell'app
+docker-compose.yml   app + PostgreSQL + Caddy sul server
+Caddyfile            configurazione di Caddy (HTTPS)
 ```
 
 Le regole delle cure sono in `app/cure/motore.py`: ogni correzione è un fattore che allunga
@@ -245,8 +357,9 @@ l'effetto di ogni regola.
 
 | Problema | Soluzione |
 | --- | --- |
-| "Password non configurata" all'accesso | imposta `APP_PASSWORD` e riavvia |
-| Su Render l'app non parte: "SECRET_KEY non impostata" | controlla che `SECRET_KEY` sia nella scheda *Environment* |
+| "Password non configurata" all'accesso | imposta `APP_PASSWORD` nel `.env` e rilancia `docker compose up -d` |
+| L'app non parte: "SECRET_KEY non impostata" | imposta `SECRET_KEY` nel file `.env` e rilancia `docker compose up -d` |
+| Il sito non si apre in HTTPS | controlla che il record DNS punti all'IP della VPS e che le porte 80 e 443 siano aperte; dettagli in `docker compose logs caddy` |
 | In Impostazioni l'AI risulta "Non attiva" | mancano `ANTHROPIC_API_KEY` o `ANTHROPIC_MODEL` |
 | Errori AI su "modello non disponibile" | controlla il nome in `ANTHROPIC_MODEL`; se il modello non supporta il fallback metti `AI_FALLBACK_RIFIUTO=false` |
 | Su iPhone manca il tasto per attivare le notifiche | apri l'app dall'icona sulla schermata Home, non da Safari (iOS 16.4+) |

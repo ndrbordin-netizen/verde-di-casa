@@ -54,7 +54,7 @@ def test_blocco_dopo_troppi_tentativi(client):
 
 def test_blocco_non_aggirabile_cambiando_x_forwarded_for(client):
     auth._tentativi_falliti.clear()
-    # Chi attacca può scrivere i primi valori dell'header; l'ultimo lo aggiunge il proxy di Render
+    # Chi attacca può scrivere i primi valori dell'header; l'ultimo lo aggiunge il proxy (Caddy)
     for i in range(auth.TENTATIVI_MASSIMI):
         client.post("/api/auth/login", json={"password": "no"}, headers={"X-Forwarded-For": f"10.0.0.{i}, 5.6.7.8"})
     r = client.post("/api/auth/login", json={"password": "password-di-prova"}, headers={"X-Forwarded-For": "10.9.9.9, 5.6.7.8"})

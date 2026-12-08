@@ -6,7 +6,11 @@ __pycache__/
 
 # Segreti e dati locali (database SQLite, foto)
 .env
-dati/
+/dati/
 
 # Sistema
 .DS_Store
+
+# Backup creati sul server da scripts/backup.sh
+/backup/
+backup.log

@@ -32,9 +32,9 @@ class DatiLogin(BaseModel):
 
 
 def _ip_client(request: Request) -> str:
-    # Su Render l'app sta dietro un proxy che AGGIUNGE in fondo a X-Forwarded-For l'IP
-    # da cui arriva la richiesta. I valori precedenti li può scrivere chiunque: per
-    # questo si usa l'ultimo, che non è falsificabile.
+    # Sul server l'app sta dietro Caddy, che scrive in X-Forwarded-For l'IP da cui arriva
+    # la richiesta (in fondo, se il client ne manda già uno). I valori precedenti li può
+    # scrivere chiunque: per questo si usa l'ultimo, che non è falsificabile.
     inoltrato = request.headers.get("x-forwarded-for")
     if inoltrato:
         return inoltrato.split(",")[-1].strip()

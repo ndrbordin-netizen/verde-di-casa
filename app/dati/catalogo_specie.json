@@ -1,0 +1,973 @@
+[
+ {
+  "chiave": "pothos",
+  "nome_comune": "Pothos",
+  "nome_scientifico": "Epipremnum aureum",
+  "altri_nomi": [
+   "potos",
+   "scindapsus"
+  ],
+  "luce": "media",
+  "luce_note": "Tollera poca luce ma con più luce le foglie restano variegate. Niente sole diretto estivo.",
+  "acqua_estate_giorni": 7,
+  "acqua_inverno_giorni": 12,
+  "acqua_note": "Annaffia quando i primi 2-3 cm di terriccio sono asciutti. Le foglie mosce indicano sete.",
+  "umidita": "media",
+  "umidita_note": null,
+  "temperatura_minima": 12,
+  "concime_giorni": 21,
+  "concime_stagioni": [
+   "primavera",
+   "estate"
+  ],
+  "concime_note": "Concime liquido per piante verdi a metà dose.",
+  "rinvaso_mesi": 24,
+  "rinvaso_note": "Quando le radici escono dai fori del vaso.",
+  "controllo_giorni": 14,
+  "tossica_animali": true,
+  "tossicita_note": "Contiene ossalati di calcio: irrita bocca e stomaco di cani e gatti.",
+  "ciclo_vita": "Rampicante perenne a crescita rapida. Si moltiplica facilmente per talea in acqua.",
+  "eventi_speciali": []
+ },
+ {
+  "chiave": "monstera",
+  "nome_comune": "Monstera",
+  "nome_scientifico": "Monstera deliciosa",
+  "altri_nomi": [
+   "monstera deliciosa",
+   "filodendro a foglie forate"
+  ],
+  "luce": "intensa",
+  "luce_note": "Molta luce indiretta: con poca luce le foglie nuove non si forano.",
+  "acqua_estate_giorni": 7,
+  "acqua_inverno_giorni": 14,
+  "acqua_note": "Lascia asciugare la metà superiore del terriccio tra un'annaffiatura e l'altra.",
+  "umidita": "media",
+  "umidita_note": "Gradisce nebulizzazioni o un sottovaso con argilla espansa umida.",
+  "temperatura_minima": 12,
+  "concime_giorni": 21,
+  "concime_stagioni": [
+   "primavera",
+   "estate"
+  ],
+  "concime_note": "Concime per piante verdi ogni 3 settimane in crescita.",
+  "rinvaso_mesi": 24,
+  "rinvaso_note": "Vaso più grande di 3-5 cm, terriccio drenante con corteccia. Serve un tutore di muschio.",
+  "controllo_giorni": 14,
+  "tossica_animali": true,
+  "tossicita_note": "Ossalati di calcio: tossica per cani e gatti.",
+  "ciclo_vita": "Rampicante perenne. Le radici aeree sono normali: si possono guidare verso il tutore o nel terriccio.",
+  "eventi_speciali": []
+ },
+ {
+  "chiave": "sansevieria",
+  "nome_comune": "Sansevieria",
+  "nome_scientifico": "Dracaena trifasciata",
+  "altri_nomi": [
+   "lingua di suocera",
+   "sanseveria",
+   "sansevieria trifasciata"
+  ],
+  "luce": "media",
+  "luce_note": "Si adatta dalla luce bassa al sole: più luce = crescita più rapida.",
+  "acqua_estate_giorni": 14,
+  "acqua_inverno_giorni": 30,
+  "acqua_note": "Annaffia solo con terriccio completamente asciutto. Il ristagno fa marcire la base.",
+  "umidita": "bassa",
+  "umidita_note": null,
+  "temperatura_minima": 10,
+  "concime_giorni": 30,
+  "concime_stagioni": [
+   "primavera",
+   "estate"
+  ],
+  "concime_note": "Concime per succulente, poche volte l'anno.",
+  "rinvaso_mesi": 36,
+  "rinvaso_note": "Solo quando le radici deformano o rompono il vaso.",
+  "controllo_giorni": 14,
+  "tossica_animali": true,
+  "tossicita_note": "Saponine: tossicità lieve (vomito, salivazione).",
+  "ciclo_vita": "Succulenta perenne molto longeva. Produce nuovi getti dai rizomi.",
+  "eventi_speciali": []
+ },
+ {
+  "chiave": "zamioculcas",
+  "nome_comune": "Zamioculcas",
+  "nome_scientifico": "Zamioculcas zamiifolia",
+  "altri_nomi": [
+   "zz plant",
+   "zamia"
+  ],
+  "luce": "media",
+  "luce_note": "Tollera bene la luce scarsa, ma non il sole diretto.",
+  "acqua_estate_giorni": 14,
+  "acqua_inverno_giorni": 28,
+  "acqua_note": "Ha rizomi che accumulano acqua: annaffia solo con terriccio asciutto in profondità.",
+  "umidita": "bassa",
+  "umidita_note": null,
+  "temperatura_minima": 12,
+  "concime_giorni": 30,
+  "concime_stagioni": [
+   "primavera",
+   "estate"
+  ],
+  "concime_note": null,
+  "rinvaso_mesi": 36,
+  "rinvaso_note": "Quando i rizomi riempiono il vaso.",
+  "controllo_giorni": 14,
+  "tossica_animali": true,
+  "tossicita_note": "Ossalati di calcio: tossica per cani e gatti.",
+  "ciclo_vita": "Perenne a crescita lenta, molto resistente alla siccità.",
+  "eventi_speciali": []
+ },
+ {
+  "chiave": "spathiphyllum",
+  "nome_comune": "Spatifillo",
+  "nome_scientifico": "Spathiphyllum wallisii",
+  "altri_nomi": [
+   "spatifillo",
+   "giglio della pace",
+   "spathiphyllum"
+  ],
+  "luce": "media",
+  "luce_note": "Luce indiretta media. Con troppa poca luce smette di fiorire.",
+  "acqua_estate_giorni": 5,
+  "acqua_inverno_giorni": 9,
+  "acqua_note": "Terriccio sempre leggermente umido, mai fradicio. Si affloscia vistosamente quando ha sete e si riprende subito.",
+  "umidita": "alta",
+  "umidita_note": "Le punte marroni indicano aria troppo secca o acqua calcarea.",
+  "temperatura_minima": 13,
+  "concime_giorni": 21,
+  "concime_stagioni": [
+   "primavera",
+   "estate"
+  ],
+  "concime_note": "Concime per piante fiorite a metà dose.",
+  "rinvaso_mesi": 12,
+  "rinvaso_note": "Ogni primavera o quando si secca troppo in fretta.",
+  "controllo_giorni": 14,
+  "tossica_animali": true,
+  "tossicita_note": "Ossalati di calcio: tossica per cani e gatti.",
+  "ciclo_vita": "Perenne. Fiorisce soprattutto in primavera ed estate.",
+  "eventi_speciali": [
+   {
+    "titolo": "Fioritura",
+    "descrizione": "Le spate bianche diventano verdi invecchiando: tagliale alla base quando appassiscono."
+   }
+  ]
+ },
+ {
+  "chiave": "ficus-elastica",
+  "nome_comune": "Ficus elastica",
+  "nome_scientifico": "Ficus elastica",
+  "altri_nomi": [
+   "albero della gomma",
+   "ficus gommoso"
+  ],
+  "luce": "intensa",
+  "luce_note": "Molta luce, anche qualche ora di sole del mattino.",
+  "acqua_estate_giorni": 8,
+  "acqua_inverno_giorni": 14,
+  "acqua_note": "Annaffia quando i primi 3-4 cm sono asciutti.",
+  "umidita": "media",
+  "umidita_note": "Spolvera le foglie con un panno umido.",
+  "temperatura_minima": 12,
+  "concime_giorni": 21,
+  "concime_stagioni": [
+   "primavera",
+   "estate"
+  ],
+  "concime_note": null,
+  "rinvaso_mesi": 24,
+  "rinvaso_note": null,
+  "controllo_giorni": 14,
+  "tossica_animali": true,
+  "tossicita_note": "Il lattice bianco è irritante per animali e pelle.",
+  "ciclo_vita": "Albero perenne. Se cresce troppo si può cimare in primavera.",
+  "eventi_speciali": []
+ },
+ {
+  "chiave": "ficus-lyrata",
+  "nome_comune": "Ficus lyrata",
+  "nome_scientifico": "Ficus lyrata",
+  "altri_nomi": [
+   "ficus lira",
+   "fiddle leaf fig"
+  ],
+  "luce": "intensa",
+  "luce_note": "Molta luce indiretta, vicino a una finestra luminosa.",
+  "acqua_estate_giorni": 7,
+  "acqua_inverno_giorni": 12,
+  "acqua_note": "Annaffia quando i primi 5 cm sono asciutti. Odia sia il ristagno sia la siccità.",
+  "umidita": "media",
+  "umidita_note": null,
+  "temperatura_minima": 13,
+  "concime_giorni": 21,
+  "concime_stagioni": [
+   "primavera",
+   "estate"
+  ],
+  "concime_note": null,
+  "rinvaso_mesi": 24,
+  "rinvaso_note": null,
+  "controllo_giorni": 14,
+  "tossica_animali": true,
+  "tossicita_note": "Lattice irritante.",
+  "ciclo_vita": "Albero perenne, sensibile ai cambiamenti.",
+  "eventi_speciali": [
+   {
+    "titolo": "Non spostarla",
+    "descrizione": "Ogni spostamento o corrente d'aria può farle perdere foglie: trova un posto e lasciala lì."
+   }
+  ]
+ },
+ {
+  "chiave": "ficus-benjamina",
+  "nome_comune": "Ficus benjamina",
+  "nome_scientifico": "Ficus benjamina",
+  "altri_nomi": [
+   "benjamin",
+   "ficus benjamin"
+  ],
+  "luce": "intensa",
+  "luce_note": "Luce intensa indiretta.",
+  "acqua_estate_giorni": 7,
+  "acqua_inverno_giorni": 12,
+  "acqua_note": "Terriccio leggermente umido in estate, più asciutto in inverno.",
+  "umidita": "media",
+  "umidita_note": null,
+  "temperatura_minima": 13,
+  "concime_giorni": 21,
+  "concime_stagioni": [
+   "primavera",
+   "estate"
+  ],
+  "concime_note": null,
+  "rinvaso_mesi": 24,
+  "rinvaso_note": null,
+  "controllo_giorni": 14,
+  "tossica_animali": true,
+  "tossicita_note": "Lattice irritante.",
+  "ciclo_vita": "Albero perenne.",
+  "eventi_speciali": [
+   {
+    "titolo": "Perdita di foglie",
+    "descrizione": "Perde foglie quando cambia luce o posizione, soprattutto in autunno: di solito si riprende."
+   }
+  ]
+ },
+ {
+  "chiave": "guzmania",
+  "nome_comune": "Guzmania",
+  "nome_scientifico": "Guzmania lingulata",
+  "altri_nomi": [
+   "bromelia",
+   "guzmania"
+  ],
+  "luce": "media",
+  "luce_note": "Luce indiretta luminosa, mai sole diretto.",
+  "acqua_estate_giorni": 7,
+  "acqua_inverno_giorni": 12,
+  "acqua_note": "Tieni un po' d'acqua non calcarea nella rosetta centrale e il terriccio appena umido. Cambia l'acqua della rosetta ogni 2 settimane.",
+  "umidita": "alta",
+  "umidita_note": null,
+  "temperatura_minima": 15,
+  "concime_giorni": 30,
+  "concime_stagioni": [
+   "primavera",
+   "estate"
+  ],
+  "concime_note": "Concime per bromelie molto diluito, anche nella rosetta.",
+  "rinvaso_mesi": null,
+  "rinvaso_note": "Non serve rinvasarla: si rinvasano i polloni.",
+  "controllo_giorni": 14,
+  "tossica_animali": false,
+  "tossicita_note": "Non tossica per cani e gatti.",
+  "ciclo_vita": "Bromeliacea monocarpica: fiorisce una sola volta nella vita.",
+  "eventi_speciali": [
+   {
+    "titolo": "Fioritura unica",
+    "descrizione": "La brattea colorata dura mesi. Dopo la fioritura la pianta madre deperisce lentamente e muore: è normale."
+   },
+   {
+    "titolo": "Polloni",
+    "descrizione": "Prima di morire produce polloni alla base: quando sono alti un terzo della madre staccali con le radici e mettili in vasi piccoli."
+   }
+  ]
+ },
+ {
+  "chiave": "phalaenopsis",
+  "nome_comune": "Orchidea Phalaenopsis",
+  "nome_scientifico": "Phalaenopsis",
+  "altri_nomi": [
+   "orchidea",
+   "falenopsis"
+  ],
+  "luce": "intensa",
+  "luce_note": "Luce intensa ma filtrata; il sole diretto brucia le foglie.",
+  "acqua_estate_giorni": 7,
+  "acqua_inverno_giorni": 12,
+  "acqua_note": "Immergi il vaso in acqua non calcarea per 10 minuti quando le radici sono argentate, poi sgocciola bene. Mai acqua tra le foglie.",
+  "umidita": "alta",
+  "umidita_note": null,
+  "temperatura_minima": 15,
+  "concime_giorni": 15,
+  "concime_stagioni": [
+   "primavera",
+   "estate",
+   "autunno",
+   "inverno"
+  ],
+  "concime_note": "Concime per orchidee a dose ridotta; dimezza in inverno.",
+  "rinvaso_mesi": 24,
+  "rinvaso_note": "In corteccia per orchidee, dopo la fioritura, quando la corteccia si sbriciola.",
+  "controllo_giorni": 14,
+  "tossica_animali": false,
+  "tossicita_note": "Non tossica.",
+  "ciclo_vita": "Epifita perenne. Fiorisce di solito tra autunno e primavera.",
+  "eventi_speciali": [
+   {
+    "titolo": "Rifioritura",
+    "descrizione": "A fine fioritura taglia lo stelo sopra il secondo nodo: spesso ributta. Un calo di temperatura notturna di 5-6°C in autunno stimola i nuovi steli."
+   }
+  ]
+ },
+ {
+  "chiave": "chlorophytum",
+  "nome_comune": "Falangio",
+  "nome_scientifico": "Chlorophytum comosum",
+  "altri_nomi": [
+   "clorofito",
+   "falangio",
+   "nastrino",
+   "pianta ragno"
+  ],
+  "luce": "media",
+  "luce_note": "Luce media o intensa indiretta.",
+  "acqua_estate_giorni": 6,
+  "acqua_inverno_giorni": 10,
+  "acqua_note": "Terriccio leggermente umido; tollera qualche dimenticanza grazie alle radici carnose.",
+  "umidita": "media",
+  "umidita_note": null,
+  "temperatura_minima": 7,
+  "concime_giorni": 21,
+  "concime_stagioni": [
+   "primavera",
+   "estate"
+  ],
+  "concime_note": null,
+  "rinvaso_mesi": 12,
+  "rinvaso_note": "Cresce in fretta: rinvaso annuale in primavera.",
+  "controllo_giorni": 14,
+  "tossica_animali": false,
+  "tossicita_note": "Non tossica (ai gatti piace mangiucchiarla).",
+  "ciclo_vita": "Perenne. Produce lunghi stoloni con piantine.",
+  "eventi_speciali": [
+   {
+    "titolo": "Piantine",
+    "descrizione": "Le piantine sugli stoloni si possono radicare in acqua o direttamente nel terriccio."
+   }
+  ]
+ },
+ {
+  "chiave": "dracaena-marginata",
+  "nome_comune": "Dracena marginata",
+  "nome_scientifico": "Dracaena marginata",
+  "altri_nomi": [
+   "dracena",
+   "dracaena"
+  ],
+  "luce": "media",
+  "luce_note": "Luce media indiretta.",
+  "acqua_estate_giorni": 10,
+  "acqua_inverno_giorni": 18,
+  "acqua_note": "Lascia asciugare metà terriccio. Sensibile al fluoro e al calcare: punte marroni.",
+  "umidita": "media",
+  "umidita_note": null,
+  "temperatura_minima": 13,
+  "concime_giorni": 30,
+  "concime_stagioni": [
+   "primavera",
+   "estate"
+  ],
+  "concime_note": null,
+  "rinvaso_mesi": 24,
+  "rinvaso_note": null,
+  "controllo_giorni": 14,
+  "tossica_animali": true,
+  "tossicita_note": "Saponine: vomito e salivazione.",
+  "ciclo_vita": "Arbusto perenne, perde le foglie basse crescendo (normale).",
+  "eventi_speciali": []
+ },
+ {
+  "chiave": "aloe",
+  "nome_comune": "Aloe vera",
+  "nome_scientifico": "Aloe barbadensis",
+  "altri_nomi": [
+   "aloe",
+   "aloe vera"
+  ],
+  "luce": "diretta",
+  "luce_note": "Più sole possibile, davanti a una finestra a sud.",
+  "acqua_estate_giorni": 14,
+  "acqua_inverno_giorni": 30,
+  "acqua_note": "Annaffia solo a terriccio completamente asciutto; in inverno pochissimo.",
+  "umidita": "bassa",
+  "umidita_note": null,
+  "temperatura_minima": 8,
+  "concime_giorni": 30,
+  "concime_stagioni": [
+   "primavera",
+   "estate"
+  ],
+  "concime_note": "Concime per cactacee 2-3 volte in estate.",
+  "rinvaso_mesi": 24,
+  "rinvaso_note": "Vaso largo e basso, terriccio per succulente.",
+  "controllo_giorni": 14,
+  "tossica_animali": true,
+  "tossicita_note": "Il lattice giallo (aloina) è tossico per cani e gatti.",
+  "ciclo_vita": "Succulenta perenne, produce polloni alla base.",
+  "eventi_speciali": []
+ },
+ {
+  "chiave": "calathea",
+  "nome_comune": "Calathea",
+  "nome_scientifico": "Goeppertia",
+  "altri_nomi": [
+   "calathea",
+   "goeppertia",
+   "maranta"
+  ],
+  "luce": "media",
+  "luce_note": "Luce indiretta media; il sole diretto scolorisce le foglie.",
+  "acqua_estate_giorni": 5,
+  "acqua_inverno_giorni": 8,
+  "acqua_note": "Terriccio sempre leggermente umido, con acqua non calcarea o piovana a temperatura ambiente.",
+  "umidita": "alta",
+  "umidita_note": "Soffre molto l'aria secca dei termosifoni: foglie arrotolate e bordi secchi.",
+  "temperatura_minima": 16,
+  "concime_giorni": 21,
+  "concime_stagioni": [
+   "primavera",
+   "estate"
+  ],
+  "concime_note": null,
+  "rinvaso_mesi": 24,
+  "rinvaso_note": null,
+  "controllo_giorni": 14,
+  "tossica_animali": false,
+  "tossicita_note": "Non tossica.",
+  "ciclo_vita": "Perenne. Le foglie si alzano la sera e si abbassano di giorno.",
+  "eventi_speciali": []
+ },
+ {
+  "chiave": "philodendron-scandens",
+  "nome_comune": "Filodendro rampicante",
+  "nome_scientifico": "Philodendron hederaceum",
+  "altri_nomi": [
+   "filodendro",
+   "philodendron scandens",
+   "philodendron"
+  ],
+  "luce": "media",
+  "luce_note": "Luce media indiretta, tollera anche poca luce.",
+  "acqua_estate_giorni": 7,
+  "acqua_inverno_giorni": 12,
+  "acqua_note": "Annaffia quando i primi 2-3 cm sono asciutti.",
+  "umidita": "media",
+  "umidita_note": null,
+  "temperatura_minima": 13,
+  "concime_giorni": 21,
+  "concime_stagioni": [
+   "primavera",
+   "estate"
+  ],
+  "concime_note": null,
+  "rinvaso_mesi": 24,
+  "rinvaso_note": null,
+  "controllo_giorni": 14,
+  "tossica_animali": true,
+  "tossicita_note": "Ossalati di calcio.",
+  "ciclo_vita": "Rampicante perenne, si moltiplica per talea.",
+  "eventi_speciali": []
+ },
+ {
+  "chiave": "strelitzia",
+  "nome_comune": "Strelitzia",
+  "nome_scientifico": "Strelitzia nicolai",
+  "altri_nomi": [
+   "strelitzia",
+   "uccello del paradiso",
+   "strelizia"
+  ],
+  "luce": "diretta",
+  "luce_note": "Molta luce, anche sole diretto: con poca luce non cresce.",
+  "acqua_estate_giorni": 7,
+  "acqua_inverno_giorni": 14,
+  "acqua_note": "Annaffia abbondantemente quando i primi 5 cm sono asciutti.",
+  "umidita": "media",
+  "umidita_note": "Le foglie che si strappano lungo le nervature sono normali.",
+  "temperatura_minima": 10,
+  "concime_giorni": 15,
+  "concime_stagioni": [
+   "primavera",
+   "estate"
+  ],
+  "concime_note": null,
+  "rinvaso_mesi": 24,
+  "rinvaso_note": null,
+  "controllo_giorni": 14,
+  "tossica_animali": true,
+  "tossicita_note": "Tossicità lieve (frutti e semi).",
+  "ciclo_vita": "Perenne grande; in casa fiorisce raramente.",
+  "eventi_speciali": []
+ },
+ {
+  "chiave": "kentia",
+  "nome_comune": "Kenzia",
+  "nome_scientifico": "Howea forsteriana",
+  "altri_nomi": [
+   "kentia",
+   "kenzia",
+   "palma kenzia"
+  ],
+  "luce": "media",
+  "luce_note": "Luce media indiretta, tollera ambienti poco luminosi.",
+  "acqua_estate_giorni": 7,
+  "acqua_inverno_giorni": 14,
+  "acqua_note": "Annaffia quando la superficie è asciutta, svuota sempre il sottovaso.",
+  "umidita": "media",
+  "umidita_note": null,
+  "temperatura_minima": 10,
+  "concime_giorni": 30,
+  "concime_stagioni": [
+   "primavera",
+   "estate"
+  ],
+  "concime_note": null,
+  "rinvaso_mesi": 36,
+  "rinvaso_note": "Rinvasa raramente: le radici sono delicate.",
+  "controllo_giorni": 14,
+  "tossica_animali": false,
+  "tossicita_note": "Non tossica.",
+  "ciclo_vita": "Palma perenne a crescita lenta.",
+  "eventi_speciali": []
+ },
+ {
+  "chiave": "areca",
+  "nome_comune": "Areca",
+  "nome_scientifico": "Dypsis lutescens",
+  "altri_nomi": [
+   "areca",
+   "palma areca",
+   "chrysalidocarpus"
+  ],
+  "luce": "intensa",
+  "luce_note": "Molta luce indiretta.",
+  "acqua_estate_giorni": 5,
+  "acqua_inverno_giorni": 10,
+  "acqua_note": "Terriccio leggermente umido; teme il calcare (punte gialle).",
+  "umidita": "alta",
+  "umidita_note": null,
+  "temperatura_minima": 13,
+  "concime_giorni": 21,
+  "concime_stagioni": [
+   "primavera",
+   "estate"
+  ],
+  "concime_note": null,
+  "rinvaso_mesi": 24,
+  "rinvaso_note": null,
+  "controllo_giorni": 14,
+  "tossica_animali": false,
+  "tossicita_note": "Non tossica.",
+  "ciclo_vita": "Palma perenne cespugliosa.",
+  "eventi_speciali": []
+ },
+ {
+  "chiave": "begonia-maculata",
+  "nome_comune": "Begonia maculata",
+  "nome_scientifico": "Begonia maculata",
+  "altri_nomi": [
+   "begonia a pois",
+   "begonia"
+  ],
+  "luce": "intensa",
+  "luce_note": "Luce intensa indiretta.",
+  "acqua_estate_giorni": 6,
+  "acqua_inverno_giorni": 10,
+  "acqua_note": "Lascia asciugare i primi 2 cm. Non bagnare le foglie: marciscono.",
+  "umidita": "alta",
+  "umidita_note": "Ama l'umidità ma non le nebulizzazioni sulle foglie.",
+  "temperatura_minima": 15,
+  "concime_giorni": 15,
+  "concime_stagioni": [
+   "primavera",
+   "estate"
+  ],
+  "concime_note": null,
+  "rinvaso_mesi": 12,
+  "rinvaso_note": null,
+  "controllo_giorni": 14,
+  "tossica_animali": true,
+  "tossicita_note": "Tuberi e radici tossici per cani e gatti.",
+  "ciclo_vita": "Perenne, si moltiplica facilmente per talea.",
+  "eventi_speciali": []
+ },
+ {
+  "chiave": "anthurium",
+  "nome_comune": "Anthurium",
+  "nome_scientifico": "Anthurium andraeanum",
+  "altri_nomi": [
+   "anturio",
+   "anthurium"
+  ],
+  "luce": "intensa",
+  "luce_note": "Luce intensa indiretta per fiorire tutto l'anno.",
+  "acqua_estate_giorni": 6,
+  "acqua_inverno_giorni": 10,
+  "acqua_note": "Lascia asciugare i primi 2-3 cm.",
+  "umidita": "alta",
+  "umidita_note": null,
+  "temperatura_minima": 15,
+  "concime_giorni": 21,
+  "concime_stagioni": [
+   "primavera",
+   "estate"
+  ],
+  "concime_note": "Concime per piante fiorite.",
+  "rinvaso_mesi": 24,
+  "rinvaso_note": "Terriccio molto drenante, con corteccia.",
+  "controllo_giorni": 14,
+  "tossica_animali": true,
+  "tossicita_note": "Ossalati di calcio.",
+  "ciclo_vita": "Perenne, fiorisce quasi tutto l'anno.",
+  "eventi_speciali": []
+ },
+ {
+  "chiave": "crassula",
+  "nome_comune": "Albero di giada",
+  "nome_scientifico": "Crassula ovata",
+  "altri_nomi": [
+   "crassula",
+   "pianta del denaro",
+   "albero di giada"
+  ],
+  "luce": "diretta",
+  "luce_note": "Sole diretto per alcune ore al giorno.",
+  "acqua_estate_giorni": 14,
+  "acqua_inverno_giorni": 30,
+  "acqua_note": "Annaffia a terriccio asciutto; in inverno quasi niente.",
+  "umidita": "bassa",
+  "umidita_note": null,
+  "temperatura_minima": 5,
+  "concime_giorni": 30,
+  "concime_stagioni": [
+   "primavera",
+   "estate"
+  ],
+  "concime_note": "Concime per succulente in estate.",
+  "rinvaso_mesi": 36,
+  "rinvaso_note": null,
+  "controllo_giorni": 14,
+  "tossica_animali": true,
+  "tossicita_note": "Tossicità lieve (vomito).",
+  "ciclo_vita": "Succulenta perenne molto longeva.",
+  "eventi_speciali": []
+ },
+ {
+  "chiave": "maranta",
+  "nome_comune": "Maranta",
+  "nome_scientifico": "Maranta leuconeura",
+  "altri_nomi": [
+   "maranta",
+   "pianta della preghiera"
+  ],
+  "luce": "media",
+  "luce_note": "Luce indiretta media, niente sole.",
+  "acqua_estate_giorni": 5,
+  "acqua_inverno_giorni": 8,
+  "acqua_note": "Terriccio sempre leggermente umido, acqua non calcarea.",
+  "umidita": "alta",
+  "umidita_note": "Aria secca = foglie accartocciate.",
+  "temperatura_minima": 15,
+  "concime_giorni": 21,
+  "concime_stagioni": [
+   "primavera",
+   "estate"
+  ],
+  "concime_note": null,
+  "rinvaso_mesi": 12,
+  "rinvaso_note": null,
+  "controllo_giorni": 14,
+  "tossica_animali": false,
+  "tossicita_note": "Non tossica.",
+  "ciclo_vita": "Perenne. Chiude le foglie di notte.",
+  "eventi_speciali": []
+ },
+ {
+  "chiave": "pilea",
+  "nome_comune": "Pilea",
+  "nome_scientifico": "Pilea peperomioides",
+  "altri_nomi": [
+   "pilea",
+   "pianta cinese dei soldi",
+   "ufo plant"
+  ],
+  "luce": "intensa",
+  "luce_note": "Luce intensa indiretta. Ruotala ogni settimana: cresce verso la luce.",
+  "acqua_estate_giorni": 7,
+  "acqua_inverno_giorni": 12,
+  "acqua_note": "Annaffia quando i primi 2-3 cm sono asciutti.",
+  "umidita": "media",
+  "umidita_note": null,
+  "temperatura_minima": 10,
+  "concime_giorni": 21,
+  "concime_stagioni": [
+   "primavera",
+   "estate"
+  ],
+  "concime_note": null,
+  "rinvaso_mesi": 12,
+  "rinvaso_note": null,
+  "controllo_giorni": 14,
+  "tossica_animali": false,
+  "tossicita_note": "Non tossica.",
+  "ciclo_vita": "Perenne.",
+  "eventi_speciali": [
+   {
+    "titolo": "Polloni",
+    "descrizione": "Produce piccoli polloni dalle radici: staccali quando hanno 4-5 foglie."
+   }
+  ]
+ },
+ {
+  "chiave": "peperomia",
+  "nome_comune": "Peperomia",
+  "nome_scientifico": "Peperomia obtusifolia",
+  "altri_nomi": [
+   "peperomia"
+  ],
+  "luce": "media",
+  "luce_note": "Luce media indiretta.",
+  "acqua_estate_giorni": 10,
+  "acqua_inverno_giorni": 16,
+  "acqua_note": "Foglie carnose: annaffia solo a terriccio quasi asciutto.",
+  "umidita": "media",
+  "umidita_note": null,
+  "temperatura_minima": 12,
+  "concime_giorni": 30,
+  "concime_stagioni": [
+   "primavera",
+   "estate"
+  ],
+  "concime_note": null,
+  "rinvaso_mesi": 24,
+  "rinvaso_note": "Ama i vasi piccoli.",
+  "controllo_giorni": 14,
+  "tossica_animali": false,
+  "tossicita_note": "Non tossica.",
+  "ciclo_vita": "Perenne compatta.",
+  "eventi_speciali": []
+ },
+ {
+  "chiave": "schefflera",
+  "nome_comune": "Schefflera",
+  "nome_scientifico": "Schefflera arboricola",
+  "altri_nomi": [
+   "schefflera",
+   "pianta ombrello"
+  ],
+  "luce": "intensa",
+  "luce_note": "Luce intensa indiretta.",
+  "acqua_estate_giorni": 7,
+  "acqua_inverno_giorni": 12,
+  "acqua_note": "Lascia asciugare i primi 3 cm.",
+  "umidita": "media",
+  "umidita_note": null,
+  "temperatura_minima": 12,
+  "concime_giorni": 21,
+  "concime_stagioni": [
+   "primavera",
+   "estate"
+  ],
+  "concime_note": null,
+  "rinvaso_mesi": 24,
+  "rinvaso_note": null,
+  "controllo_giorni": 14,
+  "tossica_animali": true,
+  "tossicita_note": "Ossalati di calcio.",
+  "ciclo_vita": "Arbusto perenne.",
+  "eventi_speciali": []
+ },
+ {
+  "chiave": "hoya",
+  "nome_comune": "Hoya",
+  "nome_scientifico": "Hoya carnosa",
+  "altri_nomi": [
+   "hoya",
+   "fiore di cera"
+  ],
+  "luce": "intensa",
+  "luce_note": "Luce intensa, anche sole del mattino: serve per fiorire.",
+  "acqua_estate_giorni": 10,
+  "acqua_inverno_giorni": 20,
+  "acqua_note": "Lascia asciugare quasi del tutto: foglie carnose.",
+  "umidita": "media",
+  "umidita_note": null,
+  "temperatura_minima": 10,
+  "concime_giorni": 21,
+  "concime_stagioni": [
+   "primavera",
+   "estate"
+  ],
+  "concime_note": "Concime per piante fiorite in estate.",
+  "rinvaso_mesi": 36,
+  "rinvaso_note": "Fiorisce meglio con le radici un po' strette.",
+  "controllo_giorni": 14,
+  "tossica_animali": false,
+  "tossicita_note": "Non tossica.",
+  "ciclo_vita": "Rampicante perenne.",
+  "eventi_speciali": [
+   {
+    "titolo": "Speroni florali",
+    "descrizione": "Non tagliare i corti rametti da cui sono spuntati i fiori: rifiorisce dagli stessi."
+   }
+  ]
+ },
+ {
+  "chiave": "tradescantia",
+  "nome_comune": "Tradescantia",
+  "nome_scientifico": "Tradescantia zebrina",
+  "altri_nomi": [
+   "tradescantia",
+   "miseria",
+   "erba miseria"
+  ],
+  "luce": "intensa",
+  "luce_note": "Luce intensa per mantenere i colori.",
+  "acqua_estate_giorni": 6,
+  "acqua_inverno_giorni": 10,
+  "acqua_note": "Terriccio leggermente umido.",
+  "umidita": "media",
+  "umidita_note": null,
+  "temperatura_minima": 10,
+  "concime_giorni": 21,
+  "concime_stagioni": [
+   "primavera",
+   "estate"
+  ],
+  "concime_note": null,
+  "rinvaso_mesi": 12,
+  "rinvaso_note": "Con gli anni si spoglia alla base: rinnovala con talee.",
+  "controllo_giorni": 14,
+  "tossica_animali": true,
+  "tossicita_note": "Tossicità lieve: irrita pelle e bocca.",
+  "ciclo_vita": "Perenne ricadente, cresce in fretta.",
+  "eventi_speciali": []
+ },
+ {
+  "chiave": "stella-di-natale",
+  "nome_comune": "Stella di Natale",
+  "nome_scientifico": "Euphorbia pulcherrima",
+  "altri_nomi": [
+   "poinsettia",
+   "stella di natale"
+  ],
+  "luce": "intensa",
+  "luce_note": "Molta luce, lontano da correnti fredde e da fonti di calore dirette.",
+  "acqua_estate_giorni": 6,
+  "acqua_inverno_giorni": 7,
+  "acqua_note": "Annaffia quando la superficie è asciutta, svuota il sottovaso: teme il ristagno.",
+  "umidita": "media",
+  "umidita_note": null,
+  "temperatura_minima": 13,
+  "concime_giorni": 30,
+  "concime_stagioni": [
+   "primavera",
+   "estate"
+  ],
+  "concime_note": null,
+  "rinvaso_mesi": 12,
+  "rinvaso_note": "Dopo la fioritura, in primavera, pota e rinvasa.",
+  "controllo_giorni": 14,
+  "tossica_animali": true,
+  "tossicita_note": "Lattice irritante, tossicità lieve.",
+  "ciclo_vita": "Arbusto perenne, spesso trattato come pianta stagionale.",
+  "eventi_speciali": [
+   {
+    "titolo": "Rifioritura",
+    "descrizione": "Per avere di nuovo le brattee rosse servono 14 ore di buio completo ogni notte da inizio ottobre per 8 settimane."
+   },
+   {
+    "titolo": "Dopo le feste",
+    "descrizione": "Perdere foglie a gennaio è normale. Riduci l'acqua fino alla potatura di primavera."
+   }
+  ]
+ },
+ {
+  "chiave": "cactus",
+  "nome_comune": "Cactus",
+  "nome_scientifico": "Cactaceae",
+  "altri_nomi": [
+   "cactus",
+   "cactacea",
+   "cactacee"
+  ],
+  "luce": "diretta",
+  "luce_note": "Più sole possibile.",
+  "acqua_estate_giorni": 14,
+  "acqua_inverno_giorni": 40,
+  "acqua_note": "In inverno quasi niente acqua (al fresco favorisce la fioritura). In estate annaffia a terriccio asciutto.",
+  "umidita": "bassa",
+  "umidita_note": null,
+  "temperatura_minima": 5,
+  "concime_giorni": 30,
+  "concime_stagioni": [
+   "primavera",
+   "estate"
+  ],
+  "concime_note": "Concime per cactacee in estate.",
+  "rinvaso_mesi": 24,
+  "rinvaso_note": "Terriccio per cactacee, usa guanti o carta.",
+  "controllo_giorni": 14,
+  "tossica_animali": false,
+  "tossicita_note": "Non tossico, ma le spine possono ferire.",
+  "ciclo_vita": "Succulenta perenne.",
+  "eventi_speciali": []
+ },
+ {
+  "chiave": "ciclamino",
+  "nome_comune": "Ciclamino",
+  "nome_scientifico": "Cyclamen persicum",
+  "altri_nomi": [
+   "ciclamino"
+  ],
+  "luce": "intensa",
+  "luce_note": "Luce intensa ma ambiente fresco (12-18°C): col caldo appassisce in fretta.",
+  "acqua_estate_giorni": 14,
+  "acqua_inverno_giorni": 5,
+  "acqua_note": "Annaffia dal sottovaso e svuotalo dopo 20 minuti; mai acqua sul tubero. In estate, a riposo, quasi niente.",
+  "umidita": "media",
+  "umidita_note": null,
+  "temperatura_minima": 8,
+  "concime_giorni": 15,
+  "concime_stagioni": [
+   "autunno",
+   "inverno"
+  ],
+  "concime_note": "Concime per piante fiorite durante la fioritura.",
+  "rinvaso_mesi": 12,
+  "rinvaso_note": "In estate, a fine riposo.",
+  "controllo_giorni": 14,
+  "tossica_animali": true,
+  "tossicita_note": "Il tubero è tossico.",
+  "ciclo_vita": "Perenne con tubero: fiorisce in autunno-inverno e va a riposo in estate.",
+  "eventi_speciali": [
+   {
+    "titolo": "Riposo estivo",
+    "descrizione": "In tarda primavera le foglie ingialliscono: riduci l'acqua, tieni il tubero all'ombra e quasi asciutto fino a settembre."
+   }
+  ]
+ }
+]
