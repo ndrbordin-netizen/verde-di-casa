@@ -1,0 +1,61 @@
+# Blueprint di Render: servizio web + database PostgreSQL + disco persistente per le foto.
+# Le variabili segrete (sync: false) si inseriscono a mano nella dashboard al primo deploy.
+services:
+  - type: web
+    name: verde-di-casa
+    runtime: python
+    region: frankfurt
+    # Il disco persistente richiede un piano a pagamento (starter o superiore)
+    plan: starter
+    buildCommand: pip install -r requirements.txt
+    # Prima le migrazioni del database, poi l'app (un solo processo: lo scheduler è interno)
+    startCommand: alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips='*'
+    healthCheckPath: /health
+    disk:
+      name: dati-verde
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.1
+      - key: DATABASE_URL
+        fromDatabase:
+          name: verde-di-casa-db
+          property: connectionString
+      - key: SECRET_KEY
+        generateValue: true
+      - key: APP_PASSWORD
+        sync: false
+      - key: COOKIE_SICURO
+        value: "true"
+      - key: CARTELLA_FOTO
+        value: /var/data/foto
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: ANTHROPIC_MODEL
+        sync: false
+      - key: AI_PREZZO_INPUT_MTOK
+        sync: false
+      - key: AI_PREZZO_OUTPUT_MTOK
+        sync: false
+      - key: VAPID_PUBLIC_KEY
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false
+      - key: VAPID_SUBJECT
+        sync: false
+      - key: FUSO_ORARIO
+        value: Europe/Rome
+      - key: ORA_PROMEMORIA
+        value: "8"
+      - key: SCHEDULER_ATTIVO
+        value: "true"
+      - key: CRON_TOKEN
+        generateValue: true
+
+databases:
+  - name: verde-di-casa-db
+    region: frankfurt
+    plan: basic-256mb
+    databaseName: verde
+    user: verde

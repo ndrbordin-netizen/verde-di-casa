@@ -1,0 +1,12 @@
+# Ambiente Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Segreti e dati locali (database SQLite, foto)
+.env
+dati/
+
+# Sistema
+.DS_Store

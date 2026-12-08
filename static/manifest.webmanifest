@@ -1,0 +1,17 @@
+{
+  "name": "Verde di Casa",
+  "short_name": "Verde",
+  "description": "Le cure delle piante di casa, adattate alla tua casa",
+  "lang": "it",
+  "start_url": "/#/oggi",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f6f5f0",
+  "theme_color": "#2f6b3a",
+  "icons": [
+    { "src": "/static/icone/icona-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/static/icone/icona-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/static/icone/icona-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

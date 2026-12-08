@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Verde di Casa</title>
+  <meta name="description" content="Le cure delle piante di casa, adattate alla tua casa">
+  <meta name="theme-color" content="#2f6b3a">
+  <!-- iPhone: app a schermo intero dalla schermata Home -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Verde di Casa">
+  <link rel="apple-touch-icon" href="/static/icone/apple-touch-icon.png">
+  <link rel="icon" href="/static/icone/icona-192.png" type="image/png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/static/css/app.css">
+  <!-- Prima i moduli dell'app (registrano i componenti), poi Alpine che li avvia -->
+  <script type="module" src="/static/js/app.js"></script>
+  <script defer src="/static/js/vendor/alpine.min.js"></script>
+</head>
+<body>
+  <div id="app" x-data="appShell" x-cloak>
+
+    <!-- Caricamento iniziale -->
+    <template x-if="stato === 'avvio'">
+      <div class="centrato"><div class="spinner" aria-label="Caricamento"></div></div>
+    </template>
+
+    <!-- Accesso -->
+    <template x-if="stato === 'login'">
+      <main class="login">
+        <img src="/static/icone/icona-192.png" alt="" class="login-logo" width="96" height="96">
+        <h1>Verde di Casa</h1>
+        <p class="sottotitolo">Le cure giuste per la tua casa</p>
+        <form @submit.prevent="accedi" class="scheda">
+          <label for="password">Password</label>
+          <input id="password" type="password" x-model="password" autocomplete="current-password" required autofocus>
+          <p class="errore" x-show="erroreLogin" x-text="erroreLogin"></p>
+          <button type="submit" class="bottone primario largo" :disabled="invioInCorso">
+            <span x-text="invioInCorso ? 'Accesso…' : 'Entra'"></span>
+          </button>
+        </form>
+      </main>
+    </template>
+
+    <!-- App -->
+    <template x-if="stato === 'app'">
+      <div class="guscio">
+        <header class="barra-alta">
+          <h1 x-text="titolo"></h1>
+        </header>
+
+        <!-- Qui il router carica la pagina corrente (static/pagine/*.html) -->
+        <main id="contenuto" class="contenuto"></main>
+
+        <nav class="barra-bassa" aria-label="Navigazione principale">
+          <template x-for="voce in menu" :key="voce.percorso">
+            <a :href="'#/' + voce.percorso" :class="{ attivo: sezione === voce.percorso }">
+              <span class="icona" x-html="voce.icona"></span>
+              <span x-text="voce.etichetta"></span>
+            </a>
+          </template>
+        </nav>
+      </div>
+    </template>
+
+    <!-- Messaggi brevi (avvisi ed errori) -->
+    <div class="avviso" x-show="$store.avviso.testo" x-transition.opacity
+         :class="'avviso-' + $store.avviso.tipo" x-text="$store.avviso.testo" role="status"></div>
+  </div>
+</body>
+</html>
