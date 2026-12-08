@@ -24,7 +24,29 @@ export function paginaOggi() {
     },
 
     get niente() {
-      return this.dati && !this.dati.in_ritardo.length && !this.dati.oggi.length;
+      return this.dati && !this.dati.in_ritardo.length && !this.dati.oggi.length && !this.ricontrolliDovuti;
+    },
+
+    // Ricontrolli suggeriti dalle diagnosi AI, già scaduti o di oggi
+    get ricontrolliDovuti() {
+      return this.dati ? this.dati.ricontrolli.filter((r) => r.stato !== "prossima").length : 0;
+    },
+
+    ricontrolliFatti: {}, // diagnosi_id → true
+
+    testoRicontrollo(r) {
+      if (r.stato === "oggi") return "oggi";
+      if (r.stato === "in_ritardo") return r.giorni_ritardo === 1 ? "da ieri" : `da ${r.giorni_ritardo} giorni`;
+      return quando(r.data);
+    },
+
+    async ricontrollata(r) {
+      try {
+        await api.post(`/api/diagnosi/${r.diagnosi_id}/ricontrollata`);
+        this.ricontrolliFatti[r.diagnosi_id] = true;
+      } catch (e) {
+        this.$store.avviso.errore(e);
+      }
     },
 
     get daFare() {

@@ -121,6 +121,35 @@
         </ul>
       </div>
 
+      <!-- Salute: diagnosi AI su richiesta -->
+      <div class="scheda">
+        <div class="riga-spaziata">
+          <h2 style="margin: 0">Salute</h2>
+          <a class="bottone piccolo" :href="'#/diagnosi/' + pianta.id">🩺 Chiedi una diagnosi</a>
+        </div>
+        <p class="testo-secondario piccolo" x-show="!diagnosi.length">
+          Foglie gialle, macchie, insetti? Manda una foto e l'AI ti dice cosa fare.
+        </p>
+        <ul class="lista" x-show="diagnosi.length">
+          <template x-for="d in diagnosi.slice(0, 5)" :key="d.id">
+            <li>
+              <a class="voce-diagnosi cresce" :href="'#/diagnosi/' + pianta.id + '/' + d.id">
+                <div class="riga">
+                  <template x-if="d.stato">
+                    <span class="etichetta" :class="STATI_SALUTE[d.stato].classe" x-text="STATI_SALUTE[d.stato].nome"></span>
+                  </template>
+                  <template x-if="!d.stato"><span class="etichetta attenzione">Attende le tue risposte</span></template>
+                  <span class="testo-secondario piccolo" x-text="dataBreve(d.creata_il.slice(0, 10))"></span>
+                </div>
+                <div class="piccolo" x-text="d.risultato ? d.risultato.riepilogo : (d.descrizione || 'Diagnosi da foto')"></div>
+                <div class="testo-secondario piccolo" x-show="d.ricontrollo_il && !d.ricontrollata"
+                     x-text="'Da ricontrollare: ' + quando(d.ricontrollo_il || '')"></div>
+              </a>
+            </li>
+          </template>
+        </ul>
+      </div>
+
       <!-- Diario fotografico (anteprima) -->
       <div class="scheda">
         <div class="riga-spaziata">

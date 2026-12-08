@@ -1,7 +1,8 @@
 // Scheda di una pianta (#/pianta/ID): foto, dati, scheda della specie.
-// Cure adattive, storico, anteprima del diario fotografico. (La diagnosi arriva nel modulo 7.)
+// Cure adattive, storico, anteprima del diario fotografico e diagnosi AI.
 
 import { api } from "../api.js";
+import { STATI_SALUTE } from "./diagnosi.js";
 import {
   DISTANZE, ESPOSIZIONI, LUCE, STAGIONI, TIPI, UMIDITA_SPECIE,
   dataBreve, dataLunga, fotoUrl, oggiIso, quando, testoTossicita,
@@ -9,7 +10,7 @@ import {
 
 export function paginaPianta() {
   return {
-    LUCE, UMIDITA_SPECIE, STAGIONI, ESPOSIZIONI, DISTANZE, TIPI,
+    STATI_SALUTE, LUCE, UMIDITA_SPECIE, STAGIONI, ESPOSIZIONI, DISTANZE, TIPI,
     fotoUrl, dataLunga, dataBreve, quando, testoTossicita, oggiIso,
     caricamento: true,
     pianta: null,
@@ -18,6 +19,7 @@ export function paginaPianta() {
     cure: null,
     storico: [],
     diario: [],          // foto del diario, dalla più recente
+    diagnosi: [],        // diagnosi AI, dalla più recente
     aperto: null,        // tipo di attività di cui mostrare il "perché"
     altroGiorno: null,   // tipo di attività per cui scegliere una data diversa da oggi
     dataScelta: "",
@@ -28,12 +30,16 @@ export function paginaPianta() {
         this.pianta = await api.get(`/api/piante/${id}`);
         this.specie = await api.get(`/api/specie/${this.pianta.specie.id}`);
         this.$dispatch("imposta-titolo", this.pianta.nome);
-        await Promise.all([this.caricaCure(), this.caricaDiario()]);
+        await Promise.all([this.caricaCure(), this.caricaDiario(), this.caricaDiagnosi()]);
       } catch (e) {
         this.$store.avviso.errore(e);
       } finally {
         this.caricamento = false;
       }
+    },
+
+    async caricaDiagnosi() {
+      this.diagnosi = await api.get(`/api/piante/${this.pianta.id}/diagnosi`);
     },
 
     async caricaDiario() {

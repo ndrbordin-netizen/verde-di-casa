@@ -56,6 +56,22 @@ def _scadenza_json(s: pianificatore.Scadenza, con_pianta: bool = True) -> dict:
     return dati
 
 
+def _ricontrollo_json(r: pianificatore.Ricontrollo) -> dict:
+    d = r.diagnosi
+    p = d.pianta
+    risultato = d.risultato or {}
+    return {
+        "diagnosi_id": d.id,
+        "data": r.data.isoformat(),
+        "stato": r.stato,
+        "giorni_ritardo": r.giorni_ritardo,
+        "stato_pianta": d.stato,
+        "cosa": risultato.get("cosa_ricontrollare"),
+        "riepilogo": risultato.get("riepilogo"),
+        "pianta": {"id": p.id, "nome": p.nome, "foto": p.foto, "stanza": p.stanza.nome if p.stanza else None},
+    }
+
+
 @router.get("/oggi")
 def pagina_oggi(db: Session = Depends(get_db)):
     oggi = oggi_locale()
@@ -68,6 +84,8 @@ def pagina_oggi(db: Session = Depends(get_db)):
         "in_ritardo": [_scadenza_json(s) for s in scadenze if s.stato == "in_ritardo"],
         "oggi": [_scadenza_json(s) for s in scadenze if s.stato == "oggi"],
         "prossimi": [_scadenza_json(s) for s in scadenze if s.stato == "prossima"],
+        # Ricontrolli suggeriti dalle diagnosi AI (scaduti, di oggi e dei prossimi giorni)
+        "ricontrolli": [_ricontrollo_json(r) for r in pianificatore.ricontrolli_casa(db, oggi, GIORNI_PROSSIMI)],
     }
 
 

@@ -66,8 +66,8 @@ def aggiorna_pianta(pianta_id: int, dati: PiantaIn, db: Session = Depends(get_db
 @router.delete("/piante/{pianta_id}", status_code=204)
 def elimina_pianta(pianta_id: int, db: Session = Depends(get_db)):
     pianta = pianta_o_404(db, pianta_id)
-    # Foto principale e foto del diario: i file vanno eliminati dopo il commit
-    nomi_foto = [pianta.foto, *(voce.foto for voce in pianta.diario)]
+    # Foto principale, del diario e delle diagnosi: i file vanno eliminati dopo il commit
+    nomi_foto = [pianta.foto, *(v.foto for v in pianta.diario), *(d.foto for d in pianta.diagnosi)]
     db.delete(pianta)
     db.commit()
     for nome in nomi_foto:

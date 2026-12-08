@@ -152,6 +152,9 @@ class Pianta(Base):
     attivita: Mapped[list["Attivita"]] = relationship(
         back_populates="pianta", cascade="all, delete-orphan", order_by="Attivita.data.desc()"
     )
+    diagnosi: Mapped[list["Diagnosi"]] = relationship(
+        back_populates="pianta", cascade="all, delete-orphan", order_by="Diagnosi.creata_il.desc()"
+    )
     diario: Mapped[list["FotoDiario"]] = relationship(
         back_populates="pianta", cascade="all, delete-orphan",
         order_by="(FotoDiario.data.desc(), FotoDiario.id.desc())",
@@ -190,6 +193,36 @@ class FotoDiario(Base):
     creata_il: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=adesso_utc)
 
     pianta: Mapped[Pianta] = relationship(back_populates="diario")
+
+
+class Diagnosi(Base):
+    """Una diagnosi AI chiesta su richiesta per una pianta.
+
+    Flusso: la persona manda foto e/o descrizione; l'AI può fare fino a 3 domande
+    (stato_richiesta = "domande"); con le risposte arriva la diagnosi ("completata").
+    """
+
+    __tablename__ = "diagnosi"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    pianta_id: Mapped[int] = mapped_column(ForeignKey("piante.id", ondelete="CASCADE"), index=True)
+    foto: Mapped[str | None] = mapped_column(String(80))
+    descrizione: Mapped[str | None] = mapped_column(Text)
+    domande: Mapped[list] = mapped_column(JSON, default=list)
+    risposte: Mapped[list] = mapped_column(JSON, default=list)
+    # domande | completata
+    stato_richiesta: Mapped[str] = mapped_column(String(12), default="domande")
+    # buono | attenzione | grave (solo a diagnosi completata)
+    stato: Mapped[str | None] = mapped_column(String(10))
+    # Diagnosi completa: cause, cosa fare, cosa evitare... (vedi app/ai/diagnosi.py)
+    risultato: Mapped[dict | None] = mapped_column(JSON)
+    # Quando ricontrollare la pianta: compare nella pagina Oggi finché non è segnato fatto
+    ricontrollo_il: Mapped[date | None] = mapped_column(Date)
+    ricontrollata: Mapped[bool] = mapped_column(Boolean, default=False)
+    creata_il: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=adesso_utc)
+    completata_il: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    pianta: Mapped[Pianta] = relationship(back_populates="diagnosi")
 
 
 class ChiamataAI(Base):

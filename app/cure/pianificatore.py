@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session
 from app.cure import motore
 from app.cure.calendario import riscaldamento_acceso
 from app.cure.motore import Contesto, DatiSpecie, DatiStanza, GiornoPrevisto, Intervallo, TipoAttivita
-from app.modelli import Attivita, Casa, Pianta
+from app.modelli import Attivita, Casa, Diagnosi, Pianta
 from app.servizi import meteo
 from app.servizi.tempo import fuso
 
@@ -155,4 +155,35 @@ def scadenze_casa(db: Session, oggi: date, giorni_avanti: int = 0) -> list[Scade
             if s.data is not None and s.data <= limite:
                 risultato.append(s)
     risultato.sort(key=lambda s: (s.data, s.pianta.nome.lower(), ORDINE_TIPI.index(s.tipo)))
+    return risultato
+
+
+# --- Ricontrolli suggeriti dalle diagnosi AI ---
+
+@dataclass
+class Ricontrollo:
+    diagnosi: Diagnosi
+    data: date
+    stato: str             # in_ritardo | oggi | prossima
+    giorni_ritardo: int = 0
+
+
+def ricontrolli_casa(db: Session, oggi: date, giorni_avanti: int = 0) -> list[Ricontrollo]:
+    """Ricontrolli non ancora fatti, delle piante in casa, entro `giorni_avanti` giorni."""
+    limite = oggi + timedelta(days=giorni_avanti)
+    righe = db.scalars(
+        select(Diagnosi)
+        .join(Pianta)
+        .where(
+            Pianta.attiva.is_(True),
+            Diagnosi.ricontrollata.is_(False),
+            Diagnosi.ricontrollo_il.is_not(None),
+            Diagnosi.ricontrollo_il <= limite,
+        )
+        .order_by(Diagnosi.ricontrollo_il)
+    ).all()
+    risultato = []
+    for d in righe:
+        stato, ritardo = _stato(d.ricontrollo_il, oggi)
+        risultato.append(Ricontrollo(d, d.ricontrollo_il, stato, ritardo))
     return risultato

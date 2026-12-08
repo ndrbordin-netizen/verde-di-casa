@@ -16,7 +16,7 @@ interfaccia HTML + JavaScript + Alpine.js senza build, AI con l'API di Anthropic
 | 4 | Cure adattive, pagina Oggi, storico | ✅ |
 | 5 | AI: identificazione da foto, contatore costi | ✅ |
 | 6 | Diario fotografico | ✅ |
-| 7 | Diagnosi AI | |
+| 7 | Diagnosi AI | ✅ |
 | 8 | Notifiche push | |
 | 9 | Rifinitura, README completo e deploy | |
 

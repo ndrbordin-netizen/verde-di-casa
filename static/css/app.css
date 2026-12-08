@@ -509,3 +509,23 @@ input[type="checkbox"], input[type="radio"] { width: auto; }
 .contenuto-timeline .riga-spaziata { align-items: baseline; gap: 0.75rem; }
 .contenuto-timeline .riga-spaziata strong { white-space: nowrap; }
 .contenuto-timeline .riga-spaziata span { text-align: right; }
+
+/* --- Elementi aggiunti nel modulo 7 (diagnosi) --- */
+.casella { margin-top: 0.75rem; font-weight: normal; }
+.casella input { width: auto; margin: 0; }
+.grande-etichetta { font-size: 0.9rem; padding: 0.25rem 0.75rem; }
+.risultato-diagnosi { border-left: 5px solid var(--verde); }
+.risultato-diagnosi.salute-attenzione { border-left-color: var(--ambra); }
+.risultato-diagnosi.salute-grave { border-left-color: var(--rosso); }
+.riepilogo-diagnosi { font-size: 1.05rem; margin: 0.75rem 0 0; }
+.avviso-foto { margin-top: 0.75rem; padding: 0.75rem; border-radius: 10px; background: var(--ambra-chiaro); }
+.avviso-foto p { margin: 0.35rem 0 0.6rem; }
+.elenco-azioni, .elenco-cause { margin: 0; padding-left: 1.3rem; }
+.elenco-azioni li { margin-bottom: 0.4rem; }
+.elenco-cause li { margin-bottom: 0.6rem; }
+.elenco-cause p { margin: 0.15rem 0 0; }
+.elenco-evitare { margin: 0; padding-left: 0; list-style: none; }
+.elenco-evitare li { margin-bottom: 0.4rem; padding-left: 1.4rem; position: relative; }
+.elenco-evitare li::before { content: "✕"; position: absolute; left: 0; color: var(--rosso); font-weight: 700; }
+.voce-diagnosi { display: block; color: inherit; text-decoration: none; }
+.link-indietro { display: inline-block; margin-bottom: 0.6rem; }

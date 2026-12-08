@@ -1,0 +1,149 @@
+<section x-data="paginaDiagnosi">
+  <template x-if="caricamento"><div class="centrato-piccolo"><div class="spinner"></div></div></template>
+
+  <template x-if="!caricamento && pianta">
+    <div>
+      <a :href="'#/pianta/' + pianta.id" class="bottone-testo link-indietro">← <span x-text="pianta.nome"></span></a>
+
+      <!-- 1. Richiesta -->
+      <template x-if="passo === 'richiesta'">
+        <div>
+          <div class="scheda" x-show="!aiAttiva">
+            <p><span class="etichetta attenzione">AI non attiva</span></p>
+            <p class="testo-secondario">La diagnosi usa l'AI: servono le variabili ANTHROPIC_API_KEY e ANTHROPIC_MODEL sul server.</p>
+          </div>
+          <form class="scheda" x-show="aiAttiva" @submit.prevent="invia">
+            <h2>Cosa non va?</h2>
+            <p class="testo-secondario piccolo">
+              L'AI vede anche specie, stanza, stagione e annaffiature registrate. Una foto nitida, con la luce del
+              giorno e la parte malata da vicino, aiuta molto.
+            </p>
+            <template x-if="!fileFoto">
+              <label class="bottone primario largo bottone-file">
+                <span>📷 Scatta o scegli una foto</span>
+                <input type="file" accept="image/*" @change="sceltaFoto">
+              </label>
+            </template>
+            <template x-if="fileFoto">
+              <div>
+                <img :src="anteprima" alt="Anteprima" class="anteprima-foto">
+                <button type="button" class="bottone-testo piccolo" @click="togliFoto">Togli la foto</button>
+              </div>
+            </template>
+            <label for="d-descr">Descrivi il problema</label>
+            <textarea id="d-descr" x-model="descrizione" maxlength="3000" rows="4"
+                      placeholder="Es. da una settimana le foglie in basso ingialliscono e cadono"></textarea>
+            <label class="riga casella" x-show="fileFoto">
+              <input type="checkbox" x-model="nelDiario"> <span>Aggiungi la foto anche al diario</span>
+            </label>
+            <button class="bottone primario largo" type="submit" :disabled="!puoInviare">🩺 Chiedi la diagnosi</button>
+            <p class="testo-secondario piccolo" x-show="!puoInviare">Serve almeno una foto o una descrizione.</p>
+          </form>
+        </div>
+      </template>
+
+      <!-- Attesa -->
+      <template x-if="passo === 'attesa'">
+        <div class="scheda centrato-piccolo attesa-ai">
+          <img x-show="anteprima" :src="anteprima" alt="" class="anteprima-foto">
+          <div class="spinner"></div>
+          <p x-text="attesaTesto"></p>
+          <p class="testo-secondario piccolo">Di solito servono tra 15 e 60 secondi.</p>
+        </div>
+      </template>
+
+      <!-- 2. Domande -->
+      <template x-if="passo === 'domande' && diagnosi">
+        <form class="scheda" @submit.prevent="inviaRisposte()">
+          <h2>Qualche domanda prima</h2>
+          <p class="testo-secondario piccolo">Rispondi in poche parole. Se non sai, lascia vuoto.</p>
+          <template x-for="(domanda, i) in diagnosi.domande" :key="i">
+            <div>
+              <label :for="'risp-' + i" x-text="(i + 1) + '. ' + domanda"></label>
+              <input :id="'risp-' + i" type="text" x-model="risposte[i]" maxlength="1000">
+            </div>
+          </template>
+          <div class="riga" style="margin-top: 1rem">
+            <button class="bottone primario" type="submit">Invia le risposte</button>
+            <button class="bottone" type="button" @click="inviaRisposte(true)">Non lo so, procedi</button>
+          </div>
+        </form>
+      </template>
+
+      <!-- 3. Risultato -->
+      <template x-if="passo === 'risultato' && r">
+        <div>
+          <div class="scheda risultato-diagnosi" :class="'salute-' + diagnosi.stato">
+            <div class="riga-spaziata">
+              <span class="etichetta grande-etichetta" :class="STATI_SALUTE[diagnosi.stato].classe"
+                    x-text="STATI_SALUTE[diagnosi.stato].nome"></span>
+              <span class="testo-secondario piccolo" x-text="dataLunga(diagnosi.creata_il.slice(0, 10))"></span>
+            </div>
+            <p class="riepilogo-diagnosi" x-text="r.riepilogo"></p>
+            <div class="avviso-foto" x-show="!r.foto_sufficiente">
+              <strong>📷 La foto non basta per essere sicuri.</strong>
+              <p x-show="r.cosa_manca" x-text="r.cosa_manca"></p>
+              <a class="bottone piccolo" :href="'#/diagnosi/' + pianta.id">Nuova diagnosi con un'altra foto</a>
+            </div>
+          </div>
+
+          <div class="scheda" x-show="r.cosa_fare_subito.length">
+            <h2>Cosa fare subito</h2>
+            <ol class="elenco-azioni">
+              <template x-for="azione in r.cosa_fare_subito" :key="azione"><li x-text="azione"></li></template>
+            </ol>
+          </div>
+
+          <div class="scheda" x-show="r.cosa_evitare.length">
+            <h2>Cosa evitare</h2>
+            <ul class="elenco-evitare">
+              <template x-for="cosa in r.cosa_evitare" :key="cosa"><li x-text="cosa"></li></template>
+            </ul>
+          </div>
+
+          <div class="scheda" x-show="r.cause.length">
+            <h2>Cause probabili</h2>
+            <ol class="elenco-cause">
+              <template x-for="c in r.cause" :key="c.causa">
+                <li>
+                  <div class="riga-spaziata">
+                    <strong x-text="c.causa"></strong>
+                    <span class="testo-secondario piccolo" x-text="PROBABILITA[c.probabilita]"></span>
+                  </div>
+                  <p class="testo-secondario piccolo" x-text="c.spiegazione"></p>
+                </li>
+              </template>
+            </ol>
+          </div>
+
+          <div class="scheda">
+            <h2>Quando ricontrollare</h2>
+            <p><strong x-text="dataLunga(diagnosi.ricontrollo_il)"></strong></p>
+            <p x-text="r.cosa_ricontrollare"></p>
+            <template x-if="!diagnosi.ricontrollata">
+              <div>
+                <p class="testo-secondario piccolo">Il ricontrollo comparirà nella pagina Oggi.</p>
+                <button class="bottone" @click="ricontrollata">✓ Ricontrollata</button>
+              </div>
+            </template>
+            <p class="testo-secondario piccolo" x-show="diagnosi.ricontrollata">✓ Ricontrollo fatto o superato da una diagnosi più recente.</p>
+          </div>
+
+          <div class="scheda">
+            <h2>La richiesta</h2>
+            <img x-show="diagnosi.foto" :src="fotoUrl(diagnosi.foto)" alt="Foto inviata" class="anteprima-foto">
+            <p class="note-pianta" x-show="diagnosi.descrizione" x-text="diagnosi.descrizione"></p>
+            <template x-for="(domanda, i) in diagnosi.domande" :key="i">
+              <p class="piccolo"><span x-text="domanda"></span><br>
+                <em x-text="diagnosi.risposte[i] || 'non lo so'"></em></p>
+            </template>
+            <p class="testo-secondario piccolo">
+              Diagnosi dell'AI: è un aiuto, non una certezza. Se la pianta peggiora, chiedi a un vivaista.
+            </p>
+            <button class="bottone pericolo piccolo" @click="elimina">Elimina dallo storico</button>
+          </div>
+        </div>
+      </template>
+    </div>
+  </template>
+</section>

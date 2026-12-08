@@ -60,6 +60,34 @@
         </div>
       </template>
 
+      <!-- Ricontrolli suggeriti dalle diagnosi AI -->
+      <div class="scheda gruppo-ricontrolli" x-show="dati.ricontrolli.length">
+        <h2>
+          <span>Ricontrolli dopo una diagnosi</span>
+          <span class="conteggio" x-text="dati.ricontrolli.length"></span>
+        </h2>
+        <ul class="lista">
+          <template x-for="r in dati.ricontrolli" :key="r.diagnosi_id">
+            <li :class="{ fatta: ricontrolliFatti[r.diagnosi_id] }">
+              <a class="miniatura" :href="'#/diagnosi/' + r.pianta.id + '/' + r.diagnosi_id">
+                <template x-if="r.pianta.foto"><img :src="fotoUrl(r.pianta.foto, true)" alt=""></template>
+                <template x-if="!r.pianta.foto"><span aria-hidden="true">🌿</span></template>
+              </a>
+              <div class="cresce">
+                <div>🩺 <strong>Ricontrolla</strong>
+                  <a class="link-pianta" :href="'#/diagnosi/' + r.pianta.id + '/' + r.diagnosi_id" x-text="r.pianta.nome"></a></div>
+                <div class="piccolo" x-show="r.cosa" x-text="r.cosa"></div>
+                <div class="testo-secondario piccolo" x-text="testoRicontrollo(r)"></div>
+              </div>
+              <template x-if="!ricontrolliFatti[r.diagnosi_id]">
+                <button class="bottone" @click="ricontrollata(r)">Fatto</button>
+              </template>
+              <template x-if="ricontrolliFatti[r.diagnosi_id]"><div class="fatto-ok"><span>✓ Fatto</span></div></template>
+            </li>
+          </template>
+        </ul>
+      </div>
+
       <p class="testo-secondario piccolo" style="text-align: center">
         Le date tengono conto di stagione, riscaldamento, stanza e meteo. Tocca una pianta per vedere perché.
       </p>

@@ -176,3 +176,27 @@ class FotoDiarioOut(BaseModel):
     foto: str
     data: date
     nota: str | None = None
+
+
+# --- Diagnosi AI ---
+
+class DiagnosiOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    pianta_id: int
+    foto: str | None = None
+    descrizione: str | None = None
+    domande: list[str] = []
+    risposte: list[str] = []
+    stato_richiesta: str
+    stato: str | None = None
+    risultato: dict | None = None
+    ricontrollo_il: date | None = None
+    ricontrollata: bool = False
+    creata_il: datetime
+    completata_il: datetime | None = None
+
+
+class RisposteDiagnosi(BaseModel):
+    risposte: list[str] = Field(max_length=3)
