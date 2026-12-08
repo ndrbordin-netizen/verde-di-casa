@@ -2,7 +2,9 @@
 
 - La password è in APP_PASSWORD (variabile d'ambiente).
 - La sessione è un cookie firmato con SECRET_KEY (SessionMiddleware di Starlette).
-- Dopo 5 tentativi sbagliati dallo stesso indirizzo l'accesso è bloccato per 15 minuti.
+- Dopo 5 tentativi sbagliati dallo stesso indirizzo l'accesso è bloccato per 15 minuti;
+  dopo 30 tentativi sbagliati in tutto (da qualsiasi indirizzo) è bloccato per tutti,
+  così cambiare indirizzo non serve a provare password all'infinito.
 """
 
 import hmac
@@ -17,6 +19,7 @@ from app.config import impostazioni
 router = APIRouter(prefix="/api/auth", tags=["accesso"])
 
 TENTATIVI_MASSIMI = 5
+TENTATIVI_MASSIMI_TOTALI = 30
 BLOCCO_SECONDI = 15 * 60
 
 # Tentativi falliti per indirizzo IP: {ip: [istanti dei tentativi]}.
@@ -29,10 +32,12 @@ class DatiLogin(BaseModel):
 
 
 def _ip_client(request: Request) -> str:
-    # Su Render l'app sta dietro un proxy: l'IP reale è il primo di X-Forwarded-For
+    # Su Render l'app sta dietro un proxy che AGGIUNGE in fondo a X-Forwarded-For l'IP
+    # da cui arriva la richiesta. I valori precedenti li può scrivere chiunque: per
+    # questo si usa l'ultimo, che non è falsificabile.
     inoltrato = request.headers.get("x-forwarded-for")
     if inoltrato:
-        return inoltrato.split(",")[0].strip()
+        return inoltrato.split(",")[-1].strip()
     return request.client.host if request.client else "sconosciuto"
 
 
@@ -41,6 +46,11 @@ def _tentativi_recenti(ip: str) -> list[float]:
     recenti = [t for t in _tentativi_falliti[ip] if adesso - t < BLOCCO_SECONDI]
     _tentativi_falliti[ip] = recenti
     return recenti
+
+
+def _tentativi_totali() -> int:
+    adesso = time.time()
+    return sum(1 for lista in _tentativi_falliti.values() for t in lista if adesso - t < BLOCCO_SECONDI)
 
 
 def utente_loggato(request: Request) -> bool:
@@ -70,7 +80,7 @@ def login(dati: DatiLogin, request: Request):
         )
 
     ip = _ip_client(request)
-    if len(_tentativi_recenti(ip)) >= TENTATIVI_MASSIMI:
+    if len(_tentativi_recenti(ip)) >= TENTATIVI_MASSIMI or _tentativi_totali() >= TENTATIVI_MASSIMI_TOTALI:
         raise HTTPException(
             status.HTTP_429_TOO_MANY_REQUESTS,
             "Troppi tentativi sbagliati: riprova tra qualche minuto",

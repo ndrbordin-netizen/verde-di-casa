@@ -2,7 +2,9 @@
 
 Le variabili d'ambiente vanno impostate PRIMA di importare l'app, perché la
 configurazione viene letta all'import. Ogni sessione di test usa un database
-SQLite temporaneo e una cartella foto temporanea.
+SQLite temporaneo e una cartella foto temporanea. Per provare su PostgreSQL:
+TEST_DATABASE_URL=postgresql://utente@host/database_di_prova pytest
+(il database indicato viene svuotato a ogni test).
 """
 
 import os
@@ -12,7 +14,7 @@ from pathlib import Path
 _cartella_test = Path(tempfile.mkdtemp(prefix="verde-test-"))
 os.environ.update(
     {
-        "DATABASE_URL": f"sqlite:///{_cartella_test / 'test.db'}",
+        "DATABASE_URL": os.environ.get("TEST_DATABASE_URL") or f"sqlite:///{_cartella_test / 'test.db'}",
         "CARTELLA_FOTO": str(_cartella_test / "foto"),
         "APP_PASSWORD": "password-di-prova",
         "SECRET_KEY": "chiave-dei-test",

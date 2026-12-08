@@ -6,6 +6,7 @@
 - /static/...    file statici dell'interfaccia
 """
 
+import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -22,6 +23,10 @@ from app.servizi import promemoria
 
 CARTELLA_STATIC = CARTELLA_PROGETTO / "static"
 
+# Messaggi dell'app (promemoria, errori AI e push) visibili nei log di Render
+logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
+log = logging.getLogger("verde")
+
 
 @asynccontextmanager
 async def ciclo_vita(_app: FastAPI):
@@ -31,6 +36,9 @@ async def ciclo_vita(_app: FastAPI):
         raise RuntimeError("SECRET_KEY non impostata: impostala prima di avviare in produzione")
     # All'avvio: cartella foto pronta
     impostazioni.cartella_foto.mkdir(parents=True, exist_ok=True)
+    if impostazioni.push_configurato and "example.com" in impostazioni.vapid_subject:
+        log.warning("VAPID_SUBJECT è ancora l'indirizzo di esempio: impostane uno tuo "
+                    "(mailto:...), alcuni servizi push (Apple) potrebbero rifiutare le notifiche")
     # Promemoria delle 8:00. Su Render c'è una sola istanza, quindi un solo scheduler;
     # in ogni caso il registro giornaliero impedisce invii doppi.
     if impostazioni.scheduler_attivo:

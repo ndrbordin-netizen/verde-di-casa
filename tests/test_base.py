@@ -50,3 +50,22 @@ def test_blocco_dopo_troppi_tentativi(client):
     r = client.post("/api/auth/login", json={"password": "password-di-prova"})
     assert r.status_code == 429
     auth._tentativi_falliti.clear()
+
+
+def test_blocco_non_aggirabile_cambiando_x_forwarded_for(client):
+    auth._tentativi_falliti.clear()
+    # Chi attacca può scrivere i primi valori dell'header; l'ultimo lo aggiunge il proxy di Render
+    for i in range(auth.TENTATIVI_MASSIMI):
+        client.post("/api/auth/login", json={"password": "no"}, headers={"X-Forwarded-For": f"10.0.0.{i}, 5.6.7.8"})
+    r = client.post("/api/auth/login", json={"password": "password-di-prova"}, headers={"X-Forwarded-For": "10.9.9.9, 5.6.7.8"})
+    assert r.status_code == 429
+    auth._tentativi_falliti.clear()
+
+
+def test_blocco_totale_da_molti_indirizzi(client):
+    auth._tentativi_falliti.clear()
+    for i in range(auth.TENTATIVI_MASSIMI_TOTALI):
+        client.post("/api/auth/login", json={"password": "no"}, headers={"X-Forwarded-For": f"1.2.{i}.4"})
+    r = client.post("/api/auth/login", json={"password": "password-di-prova"}, headers={"X-Forwarded-For": "9.9.9.9"})
+    assert r.status_code == 429
+    auth._tentativi_falliti.clear()
