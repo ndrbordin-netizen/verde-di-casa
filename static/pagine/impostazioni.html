@@ -1,5 +1,79 @@
 <section x-data="paginaImpostazioni">
   <div class="scheda">
+    <h2>Notifiche</h2>
+    <template x-if="!push"><div class="centrato-piccolo"><div class="spinner"></div></div></template>
+    <template x-if="push && !push.configurato">
+      <div>
+        <p><span class="etichetta attenzione">Non attive</span></p>
+        <p class="testo-secondario">
+          Per ricevere il promemoria servono le chiavi <code>VAPID_PUBLIC_KEY</code> e
+          <code>VAPID_PRIVATE_KEY</code> sul server (vedi il README).
+        </p>
+      </div>
+    </template>
+    <template x-if="push && push.configurato">
+      <div>
+        <p class="testo-secondario">
+          Ogni mattina alle <strong x-text="push.ora_promemoria + ':00'"></strong> ricevi un promemoria,
+          solo nei giorni in cui ci sono cure da fare.
+        </p>
+
+        <template x-if="supporto === 'ios_da_installare'">
+          <div class="avviso-box">
+            <p><strong>Su iPhone serve prima installare l'app.</strong></p>
+            <p class="piccolo">Apri questa pagina in Safari, tocca <strong>Condividi</strong> e poi
+              <strong>Aggiungi alla schermata Home</strong>. Apri Verde di Casa dall'icona e torna qui
+              per attivare le notifiche (serve iOS 16.4 o successivo).</p>
+          </div>
+        </template>
+        <template x-if="supporto === 'non_supportate'">
+          <p class="testo-secondario">Questo browser non supporta le notifiche push.</p>
+        </template>
+
+        <template x-if="supporto === 'ok'">
+          <div>
+            <p>
+              Su questo dispositivo:
+              <span class="etichetta" x-show="attiveQui">Attive</span>
+              <span class="etichetta neutra" x-show="!attiveQui">Non attive</span>
+            </p>
+            <p class="errore piccolo" x-show="permesso === 'denied'">
+              Le notifiche sono bloccate per questo sito: riabilitale dalle impostazioni del browser
+              o del telefono, poi riprova.
+            </p>
+            <div class="riga">
+              <button class="bottone primario" x-show="!attiveQui" @click="attivaNotifiche" :disabled="lavoroPush || permesso === 'denied'">Attiva le notifiche</button>
+              <button class="bottone" x-show="attiveQui" @click="provaNotifica" :disabled="lavoroPush">Invia una prova</button>
+              <button class="bottone" x-show="attiveQui" @click="disattivaNotifiche" :disabled="lavoroPush">Disattiva</button>
+            </div>
+          </div>
+        </template>
+
+        <template x-if="push.dispositivi.length">
+          <div>
+            <h3 class="sottotitolo">Dispositivi che ricevono le notifiche</h3>
+            <ul class="lista-dispositivi">
+              <template x-for="d in push.dispositivi" :key="d.id">
+                <li>
+                  <span>
+                    <span x-text="d.dispositivo || 'Dispositivo'"></span>
+                    <span class="etichetta piccola" x-show="d.endpoint === endpointQui">questo</span>
+                    <span class="testo-secondario piccolo" x-text="' · dal ' + giorno(d.creata_il)"></span>
+                  </span>
+                  <button class="bottone-icona" title="Rimuovi" aria-label="Rimuovi dispositivo" @click="rimuoviDispositivo(d)">✕</button>
+                </li>
+              </template>
+            </ul>
+          </div>
+        </template>
+
+        <p class="testo-secondario piccolo" x-show="push.ultimo_promemoria"
+           x-text="push.ultimo_promemoria && ('Ultimo promemoria: ' + giorno(push.ultimo_promemoria.giorno) + ', ' + (ESITI[push.ultimo_promemoria.esito] || push.ultimo_promemoria.esito))"></p>
+      </div>
+    </template>
+  </div>
+
+  <div class="scheda">
     <h2>Intelligenza artificiale</h2>
     <template x-if="caricamentoAi"><div class="centrato-piccolo"><div class="spinner"></div></div></template>
     <template x-if="!caricamentoAi && ai && !ai.configurata">

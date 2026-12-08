@@ -15,9 +15,10 @@ from sqlalchemy import text
 from starlette.middleware.sessions import SessionMiddleware
 
 from app import auth
-from app.api import ai, casa, cure, diagnosi, diario, piante, specie
+from app.api import ai, casa, cure, diagnosi, diario, piante, push, specie
 from app.config import CARTELLA_PROGETTO, impostazioni
 from app.db import engine
+from app.servizi import promemoria
 
 CARTELLA_STATIC = CARTELLA_PROGETTO / "static"
 
@@ -30,7 +31,14 @@ async def ciclo_vita(_app: FastAPI):
         raise RuntimeError("SECRET_KEY non impostata: impostala prima di avviare in produzione")
     # All'avvio: cartella foto pronta
     impostazioni.cartella_foto.mkdir(parents=True, exist_ok=True)
-    yield
+    # Promemoria delle 8:00. Su Render c'è una sola istanza, quindi un solo scheduler;
+    # in ogni caso il registro giornaliero impedisce invii doppi.
+    if impostazioni.scheduler_attivo:
+        promemoria.avvia_scheduler()
+    try:
+        yield
+    finally:
+        promemoria.ferma_scheduler()
 
 
 app = FastAPI(title="Verde di Casa", lifespan=ciclo_vita, docs_url=None, redoc_url=None)
@@ -53,6 +61,8 @@ app.include_router(cure.router)
 app.include_router(ai.router)
 app.include_router(diario.router)
 app.include_router(diagnosi.router)
+app.include_router(push.router)
+app.include_router(push.router_cron)
 
 
 @app.get("/health", include_in_schema=False)

@@ -529,3 +529,15 @@ input[type="checkbox"], input[type="radio"] { width: auto; }
 .elenco-evitare li::before { content: "✕"; position: absolute; left: 0; color: var(--rosso); font-weight: 700; }
 .voce-diagnosi { display: block; color: inherit; text-decoration: none; }
 .link-indietro { display: inline-block; margin-bottom: 0.6rem; }
+
+/* --- Modulo 8: notifiche --- */
+.etichetta.neutra { background: var(--bordo); color: var(--testo-secondario); }
+.etichetta.piccola { font-size: 0.7rem; padding: 0.05rem 0.4rem; vertical-align: middle; }
+.avviso-box { padding: 0.75rem; border-radius: 10px; background: var(--ambra-chiaro); color: inherit; }
+.avviso-box p { margin: 0 0 0.4rem; }
+.avviso-box p:last-child { margin-bottom: 0; }
+h3.sottotitolo { font-size: 0.95rem; font-weight: 600; margin: 1.25rem 0 0.4rem; }
+.lista-dispositivi { margin: 0 0 0.75rem; padding: 0; list-style: none; }
+.lista-dispositivi li { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.3rem 0; border-bottom: 1px solid var(--bordo); }
+.lista-dispositivi li:last-child { border-bottom: 0; }
+.lista-dispositivi .bottone-icona { font-size: 1rem; color: var(--testo-secondario); }

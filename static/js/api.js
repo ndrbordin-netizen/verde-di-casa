@@ -62,5 +62,5 @@ export const api = {
   post: (p, corpo) => richiesta("POST", p, corpo),
   put: (p, corpo) => richiesta("PUT", p, corpo),
   patch: (p, corpo) => richiesta("PATCH", p, corpo),
-  delete: (p) => richiesta("DELETE", p),
+  delete: (p, corpo) => richiesta("DELETE", p, corpo),
 };

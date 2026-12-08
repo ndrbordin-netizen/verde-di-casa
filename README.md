@@ -17,7 +17,7 @@ interfaccia HTML + JavaScript + Alpine.js senza build, AI con l'API di Anthropic
 | 5 | AI: identificazione da foto, contatore costi | ✅ |
 | 6 | Diario fotografico | ✅ |
 | 7 | Diagnosi AI | ✅ |
-| 8 | Notifiche push | |
+| 8 | Notifiche push | ✅ |
 | 9 | Rifinitura, README completo e deploy | |
 
 ## Avvio in locale
@@ -33,6 +33,20 @@ cp .env.example .env          # poi imposta almeno APP_PASSWORD
 ```
 
 Apri http://localhost:8000 ed entra con la password di `APP_PASSWORD`.
+
+## Notifiche push (in breve)
+
+Genera una volta le chiavi VAPID e copiale nel `.env` (o nelle variabili d'ambiente su Render):
+
+```bash
+.venv/bin/python scripts/genera_vapid.py
+```
+
+Imposta anche `VAPID_SUBJECT` con un tuo indirizzo (`mailto:...`) e `SCHEDULER_ATTIVO=true`.
+Poi, dal telefono: Impostazioni → Notifiche → Attiva. Su iPhone l'app va prima aggiunta alla
+schermata Home (iOS 16.4+). Il promemoria parte alle 8:00 ora italiana, una sola volta al giorno,
+solo se ci sono cure. Come riserva si può chiamare `/api/cron/promemoria` con l'header
+`X-Cron-Token` uguale a `CRON_TOKEN`. La guida completa arriverà nel modulo 9.
 
 ## Test
 

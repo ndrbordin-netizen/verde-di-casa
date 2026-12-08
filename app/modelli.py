@@ -246,3 +246,47 @@ class ChiamataAI(Base):
     costo_usd: Mapped[float] = mapped_column(Float, default=0.0)
     durata_secondi: Mapped[float | None] = mapped_column(Float)
     creata_il: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=adesso_utc, index=True)
+
+
+class IscrizionePush(Base):
+    """Un dispositivo (browser o app installata) che riceve le notifiche push.
+
+    I dati arrivano dal browser (PushSubscription): l'endpoint del servizio push e le
+    chiavi per cifrare il messaggio. Se il servizio risponde "scaduta" (404/410),
+    l'iscrizione viene eliminata.
+    """
+
+    __tablename__ = "iscrizioni_push"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    endpoint: Mapped[str] = mapped_column(String(1000), unique=True)
+    p256dh: Mapped[str] = mapped_column(String(200))
+    auth: Mapped[str] = mapped_column(String(100))
+    # Descrizione leggibile del dispositivo (es. "iPhone"), solo per la pagina Impostazioni
+    dispositivo: Mapped[str | None] = mapped_column(String(120))
+    creata_il: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=adesso_utc)
+    ultimo_invio: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    errori_consecutivi: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class InvioPromemoria(Base):
+    """Registro dei promemoria giornalieri: una riga per giorno.
+
+    La riga viene creata PRIMA di inviare: il vincolo di unicità sul giorno garantisce
+    che il promemoria parta una sola volta anche se scheduler interno e cron esterno
+    scattano insieme, o se il server si riavvia.
+    """
+
+    __tablename__ = "invii_promemoria"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    giorno: Mapped[date] = mapped_column(Date, unique=True)
+    # in_corso | inviato | niente (nessuna cura) | errore
+    esito: Mapped[str] = mapped_column(String(20))
+    testo: Mapped[str | None] = mapped_column(Text)
+    attivita: Mapped[int] = mapped_column(Integer, default=0)
+    dispositivi_ok: Mapped[int] = mapped_column(Integer, default=0)
+    dispositivi_errore: Mapped[int] = mapped_column(Integer, default=0)
+    # scheduler | cron | recupero
+    origine: Mapped[str | None] = mapped_column(String(20))
+    creato_il: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=adesso_utc)

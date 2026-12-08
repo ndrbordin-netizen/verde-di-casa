@@ -2,9 +2,9 @@
 // - Interfaccia (HTML, CSS, JS, icone): "prima la rete, poi la cache", così gli
 //   aggiornamenti arrivano subito ma l'app si apre anche senza connessione.
 // - API e foto: sempre dalla rete (dati personali e sempre aggiornati).
-// - Notifiche push: gestite qui (modulo 8).
+// - Notifiche push: mostrate qui anche ad app chiusa; il tocco apre la pagina Oggi.
 
-const VERSIONE_CACHE = "verde-v1";
+const VERSIONE_CACHE = "verde-v2";
 const RISORSE_BASE = [
   "/",
   "/static/css/app.css",
@@ -50,3 +50,75 @@ self.addEventListener("fetch", (evento) => {
       .catch(() => caches.match(richiesta).then((r) => r || caches.match("/")))
   );
 });
+
+// --- Notifiche push ---
+self.addEventListener("push", (evento) => {
+  let dati = {};
+  try {
+    dati = evento.data ? evento.data.json() : {};
+  } catch {
+    dati = { testo: evento.data ? evento.data.text() : "" };
+  }
+  const titolo = dati.titolo || "Verde di Casa";
+  evento.waitUntil(
+    self.registration.showNotification(titolo, {
+      body: dati.testo || "Ci sono cure da fare oggi.",
+      icon: "/static/icone/icona-192.png",
+      badge: "/static/icone/icona-192.png",
+      tag: dati.tag || "promemoria", // una nuova notifica sostituisce la precedente
+      renotify: true,
+      lang: "it",
+      data: { url: dati.url || "/#/oggi" },
+    })
+  );
+});
+
+self.addEventListener("notificationclick", (evento) => {
+  evento.notification.close();
+  const destinazione = new URL(evento.notification.data?.url || "/#/oggi", self.location.origin).href;
+  evento.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((finestre) => {
+      // Se l'app è già aperta la porta in primo piano, altrimenti la apre
+      for (const finestra of finestre) {
+        if (new URL(finestra.url).origin === self.location.origin && "focus" in finestra) {
+          return finestra.focus().then((f) => (f && "navigate" in f ? f.navigate(destinazione) : f));
+        }
+      }
+      return self.clients.openWindow(destinazione);
+    })
+  );
+});
+
+// Il browser può rinnovare l'iscrizione da solo: la ri-registriamo sul server
+self.addEventListener("pushsubscriptionchange", (evento) => {
+  const vecchia = evento.oldSubscription;
+  evento.waitUntil(
+    (async () => {
+      const stato = await fetch("/api/push/stato", { credentials: "same-origin" }).then((r) => (r.ok ? r.json() : null));
+      if (!stato || !stato.chiave_pubblica) return;
+      const nuova = evento.newSubscription || (await self.registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: chiaveInByte(stato.chiave_pubblica),
+      }));
+      await fetch("/api/push/iscrizione", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...nuova.toJSON(), dispositivo: "rinnovata" }),
+      });
+      if (vecchia) {
+        await fetch("/api/push/iscrizione", {
+          method: "DELETE",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ endpoint: vecchia.endpoint }),
+        });
+      }
+    })().catch(() => {})
+  );
+});
+
+function chiaveInByte(base64url) {
+  const base64 = (base64url + "=".repeat((4 - (base64url.length % 4)) % 4)).replace(/-/g, "+").replace(/_/g, "/");
+  return Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+}
