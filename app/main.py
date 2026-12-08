@@ -15,6 +15,7 @@ from sqlalchemy import text
 from starlette.middleware.sessions import SessionMiddleware
 
 from app import auth
+from app.api import casa
 from app.config import CARTELLA_PROGETTO, impostazioni
 from app.db import engine
 
@@ -45,6 +46,7 @@ app.add_middleware(
 
 # --- API ---
 app.include_router(auth.router)
+app.include_router(casa.router)
 
 
 @app.get("/health", include_in_schema=False)

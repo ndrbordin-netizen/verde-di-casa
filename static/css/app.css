@@ -242,3 +242,64 @@ input[type="checkbox"], input[type="radio"] { width: auto; }
 }
 .avviso-errore { background: var(--rosso); }
 .avviso-successo { background: var(--verde); }
+
+/* --- Elementi aggiunti nel modulo 2 --- */
+.centrato-piccolo { display: flex; justify-content: center; padding: 2rem 0; }
+
+.bottone-testo {
+  min-height: 44px;
+  padding: 0.5rem 0.25rem;
+  font: inherit;
+  color: var(--verde);
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.bottone-lista {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 0.25rem 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+/* Scelte a pulsante (radio nascosti) */
+.scelte { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.4rem; }
+.scelta {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  font-weight: 500;
+  border: 1px solid var(--bordo);
+  border-radius: 10px;
+  background: var(--superficie);
+  cursor: pointer;
+}
+.scelta input { position: absolute; opacity: 0; pointer-events: none; }
+.scelta.scelto { color: #fff; background: var(--verde); border-color: var(--verde); }
+
+.interruttore { font-weight: 500; margin-top: 1rem; }
+.interruttore input { width: 22px; height: 22px; accent-color: var(--verde); }
+
+/* Previsioni meteo in una striscia scorrevole */
+.striscia-meteo { display: flex; gap: 0.5rem; overflow-x: auto; padding-bottom: 0.25rem; }
+.giorno-meteo {
+  flex: 0 0 auto;
+  min-width: 64px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.5rem;
+  border-radius: 10px;
+  background: var(--verde-chiaro);
+}

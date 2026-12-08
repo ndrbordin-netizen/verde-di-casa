@@ -11,7 +11,7 @@ interfaccia HTML + JavaScript + Alpine.js senza build, AI con l'API di Anthropic
 | Modulo | Contenuto | Stato |
 | --- | --- | --- |
 | 1 | Base: configurazione, database, login, scheletro della PWA, render.yaml | ✅ |
-| 2 | Profilo casa e meteo | |
+| 2 | Profilo casa e meteo | ✅ |
 | 3 | Piante e schede specie | |
 | 4 | Cure adattive, pagina Oggi, storico | |
 | 5 | AI: identificazione da foto, contatore costi | |

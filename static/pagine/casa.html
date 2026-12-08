@@ -1,6 +1,177 @@
-<section>
-  <div class="vuoto">
-    <p>Qui imposterai città, stanze e riscaldamento.</p>
-    <p class="testo-secondario">In arrivo nei prossimi moduli.</p>
-  </div>
+<section x-data="paginaCasa">
+  <template x-if="caricamento"><div class="centrato-piccolo"><div class="spinner"></div></div></template>
+
+  <template x-if="!caricamento && casa">
+    <div>
+      <!-- Posizione -->
+      <div class="scheda">
+        <h2>Dove si trova la casa</h2>
+        <p class="testo-secondario" x-show="casa.latitudine !== null">
+          <strong x-text="casa.citta || 'Posizione impostata'"></strong>
+          <span class="piccolo" x-text="`(${casa.latitudine}, ${casa.longitudine})`"></span>
+        </p>
+        <p class="testo-secondario" x-show="casa.latitudine === null">
+          Serve per le previsioni del meteo, che correggono le annaffiature.
+        </p>
+
+        <form class="riga" @submit.prevent="cercaCitta">
+          <input class="cresce" type="search" placeholder="Cerca la città" x-model="ricerca" aria-label="Città">
+          <button class="bottone" type="submit" :disabled="ricercaInCorso">Cerca</button>
+        </form>
+        <ul class="lista" x-show="risultati.length">
+          <template x-for="r in risultati" :key="r.latitudine + ',' + r.longitudine">
+            <li>
+              <button class="bottone-lista" @click="scegliCitta(r)">
+                <strong x-text="r.nome"></strong>
+                <span class="testo-secondario piccolo" x-text="r.zona"></span>
+              </button>
+            </li>
+          </template>
+        </ul>
+
+        <div class="riga" style="margin-top: 0.75rem">
+          <button class="bottone" type="button" @click="usaPosizioneAttuale">Usa la mia posizione</button>
+          <button class="bottone-testo" type="button" @click="mostraCoordinate = !mostraCoordinate">Coordinate a mano</button>
+        </div>
+        <form x-show="mostraCoordinate" @submit.prevent="salvaCoordinate" style="margin-top: 0.75rem">
+          <div class="campi-affiancati">
+            <div>
+              <label for="lat">Latitudine</label>
+              <input id="lat" type="number" step="0.0001" min="-90" max="90" x-model.number="casa.latitudine">
+            </div>
+            <div>
+              <label for="lon">Longitudine</label>
+              <input id="lon" type="number" step="0.0001" min="-180" max="180" x-model.number="casa.longitudine">
+            </div>
+          </div>
+          <label for="nome-luogo">Nome del luogo</label>
+          <input id="nome-luogo" type="text" x-model="casa.citta">
+          <button class="bottone primario largo" type="submit">Salva coordinate</button>
+        </form>
+      </div>
+
+      <!-- Meteo -->
+      <div class="scheda" x-show="meteo">
+        <h2>Previsioni</h2>
+        <template x-if="meteo && !meteo.disponibile">
+          <p class="testo-secondario" x-text="meteo.motivo"></p>
+        </template>
+        <template x-if="meteo && meteo.disponibile">
+          <div>
+            <div class="striscia-meteo">
+              <template x-for="g in meteo.giorni" :key="g.data">
+                <div class="giorno-meteo">
+                  <span class="piccolo" x-text="dataBreve(g.data).split(' ').slice(0, 2).join(' ')"></span>
+                  <strong x-text="g.t_max !== null ? Math.round(g.t_max) + '°' : '–'"></strong>
+                  <span class="testo-secondario piccolo" x-text="g.t_min !== null ? Math.round(g.t_min) + '°' : '–'"></span>
+                </div>
+              </template>
+            </div>
+            <p class="testo-secondario piccolo" x-show="meteo.da_cache_vecchia">
+              Open-Meteo non risponde: mostro le ultime previsioni scaricate.
+            </p>
+          </div>
+        </template>
+      </div>
+
+      <!-- Riscaldamento -->
+      <div class="scheda">
+        <div class="riga-spaziata">
+          <h2>Riscaldamento</h2>
+          <span class="etichetta" :class="casa.riscaldamento_acceso_oggi ? 'attenzione' : ''"
+                x-text="casa.riscaldamento_acceso_oggi ? 'Acceso oggi' : 'Spento oggi'"></span>
+        </div>
+        <p class="testo-secondario">
+          Acceso dal <span x-text="meseGiorno(casa.riscaldamento_inizio)"></span>
+          al <span x-text="meseGiorno(casa.riscaldamento_fine)"></span>. L'aria calda e secca fa asciugare prima la terra.
+        </p>
+        <form @submit.prevent="salvaRiscaldamento">
+          <div class="campi-affiancati">
+            <div>
+              <label for="risc-da">Si accende il</label>
+              <input id="risc-da" type="date" x-model="inizioRisc" min="2000-01-01" max="2000-12-31">
+            </div>
+            <div>
+              <label for="risc-a">Si spegne il</label>
+              <input id="risc-a" type="date" x-model="fineRisc" min="2000-01-01" max="2000-12-31">
+            </div>
+          </div>
+          <p class="testo-secondario piccolo">Conta solo giorno e mese: il periodo vale per tutti gli anni.</p>
+          <button class="bottone" type="submit">Salva periodo</button>
+        </form>
+      </div>
+
+      <!-- Stanze -->
+      <div class="scheda">
+        <div class="riga-spaziata">
+          <h2>Stanze</h2>
+          <button class="bottone primario" @click="nuovaStanza" x-show="!stanzaInModifica">+ Stanza</button>
+        </div>
+
+        <p class="testo-secondario" x-show="!stanze.length && !stanzaInModifica">
+          Aggiungi le stanze dove tieni le piante: esposizione, luce e termosifoni cambiano le cure.
+        </p>
+
+        <ul class="lista" x-show="!stanzaInModifica">
+          <template x-for="s in stanze" :key="s.id">
+            <li>
+              <div class="cresce">
+                <strong x-text="s.nome"></strong>
+                <div class="testo-secondario piccolo" x-text="descriviStanza(s)"></div>
+              </div>
+              <button class="bottone" @click="modificaStanza(s)">Modifica</button>
+            </li>
+          </template>
+        </ul>
+
+        <!-- Modulo nuova / modifica stanza -->
+        <template x-if="stanzaInModifica">
+          <form @submit.prevent="salvaStanza">
+            <h3 x-text="stanzaInModifica.id ? 'Modifica stanza' : 'Nuova stanza'"></h3>
+            <label for="st-nome">Nome</label>
+            <input id="st-nome" type="text" x-model="stanzaInModifica.nome" required maxlength="80" placeholder="Es. Soggiorno">
+
+            <label>Esposizione della finestra</label>
+            <div class="scelte">
+              <template x-for="(nome, valore) in ESPOSIZIONI" :key="valore">
+                <label class="scelta" :class="{ scelto: stanzaInModifica.esposizione === valore }">
+                  <input type="radio" name="esposizione" :value="valore" x-model="stanzaInModifica.esposizione">
+                  <span x-text="nome"></span>
+                </label>
+              </template>
+            </div>
+
+            <label for="st-dist">Distanza delle piante dalla finestra</label>
+            <select id="st-dist" x-model="stanzaInModifica.distanza_finestra">
+              <template x-for="(nome, valore) in DISTANZE" :key="valore">
+                <option :value="valore" x-text="nome" :selected="stanzaInModifica.distanza_finestra === valore"></option>
+              </template>
+            </select>
+
+            <label for="st-umid">Umidità percepita</label>
+            <select id="st-umid" x-model="stanzaInModifica.umidita">
+              <template x-for="(nome, valore) in UMIDITA" :key="valore">
+                <option :value="valore" x-text="nome" :selected="stanzaInModifica.umidita === valore"></option>
+              </template>
+            </select>
+
+            <label class="riga interruttore">
+              <input type="checkbox" x-model="stanzaInModifica.termosifone_vicino">
+              <span>Termosifone vicino alle piante</span>
+            </label>
+
+            <label for="st-note">Note</label>
+            <textarea id="st-note" x-model="stanzaInModifica.note" placeholder="Facoltative"></textarea>
+
+            <div class="riga" style="margin-top: 1rem">
+              <button class="bottone primario" type="submit">Salva</button>
+              <button class="bottone" type="button" @click="stanzaInModifica = null">Annulla</button>
+              <button class="bottone pericolo" type="button" x-show="stanzaInModifica.id"
+                      @click="eliminaStanza(stanzaInModifica)">Elimina</button>
+            </div>
+          </form>
+        </template>
+      </div>
+    </div>
+  </template>
 </section>
