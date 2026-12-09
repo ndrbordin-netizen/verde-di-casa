@@ -10,7 +10,7 @@ from app.auth import richiede_login
 from app.cure.calendario import stagione
 from app.db import get_db
 from app.modelli import Casa, Stanza
-from app.schemi import CasaIn, CasaOut, StanzaIn, StanzaOut
+from app.schemi import CasaIn, CasaOut, GuidaIn, StanzaIn, StanzaOut
 from app.servizi import meteo
 from app.servizi.tempo import oggi
 
@@ -29,7 +29,7 @@ def leggi_casa(db: Session) -> Casa:
 
 def _casa_out(casa: Casa, giorno: date) -> CasaOut:
     dati = {campo: getattr(casa, campo) for campo in CasaIn.model_fields}
-    return CasaOut(**dati, stagione_attuale=stagione(giorno).value)
+    return CasaOut(**dati, stagione_attuale=stagione(giorno).value, guida_completata=casa.guida_completata)
 
 
 # --- Casa ---
@@ -44,6 +44,15 @@ def aggiorna_casa(dati: CasaIn, db: Session = Depends(get_db)):
     casa = leggi_casa(db)
     for campo, valore in dati.model_dump().items():
         setattr(casa, campo, valore)
+    db.commit()
+    return _casa_out(casa, oggi())
+
+
+@router.put("/casa/guida", response_model=CasaOut)
+def segna_guida(dati: GuidaIn, db: Session = Depends(get_db)):
+    """Guida iniziale completata o saltata (False = farla ricomparire)."""
+    casa = leggi_casa(db)
+    casa.guida_completata = dati.completata
     db.commit()
     return _casa_out(casa, oggi())
 

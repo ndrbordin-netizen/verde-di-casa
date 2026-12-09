@@ -4,6 +4,7 @@
 import { api } from "../api.js";
 import { dataBreve } from "../utili.js";
 import * as notifiche from "../notifiche.js";
+import { ripristinaConsigliScatto } from "../scatto.js";
 
 const NOMI_FUNZIONI = { identifica: "Riconoscimenti da foto", scheda: "Schede da nome", diagnosi: "Diagnosi" };
 
@@ -113,6 +114,11 @@ export function paginaImpostazioni() {
     },
 
     ESITI: { inviato: "inviato", niente: "niente da fare, nessuna notifica", errore: "non riuscito", in_corso: "in corso" },
+
+    rivediGuida() {
+      ripristinaConsigliScatto();
+      location.hash = "#/benvenuto";
+    },
 
     async esci() {
       try {

@@ -161,3 +161,14 @@ def test_cerca_citta(client_loggato, monkeypatch):
     monkeypatch.setattr(meteo.httpx, "get", lambda *a, **k: FintaRisposta())
     r = client_loggato.get("/api/casa/cerca-citta?q=Berg").json()
     assert r == [{"nome": "Bergamo", "zona": "Lombardia, Italia", "latitudine": 45.69, "longitudine": 9.67}]
+
+
+def test_guida_iniziale(client_loggato):
+    assert client_loggato.get("/api/casa").json()["guida_completata"] is False
+    r = client_loggato.put("/api/casa/guida", json={"completata": True})
+    assert r.status_code == 200 and r.json()["guida_completata"] is True
+    # Salvare il profilo casa non la rimette da fare
+    client_loggato.put("/api/casa", json={"citta": "Bergamo"})
+    assert client_loggato.get("/api/casa").json()["guida_completata"] is True
+    client_loggato.put("/api/casa/guida", json={"completata": False})
+    assert client_loggato.get("/api/casa").json()["guida_completata"] is False

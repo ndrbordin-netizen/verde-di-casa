@@ -46,7 +46,7 @@
 
     <!-- App -->
     <template x-if="stato === 'app'">
-      <div class="guscio">
+      <div class="guscio" :class="{ 'senza-barre': sezione === 'benvenuto' }">
         <header class="barra-alta">
           <h1 x-text="titolo"></h1>
         </header>
@@ -64,6 +64,31 @@
         </nav>
       </div>
     </template>
+
+    <!-- Riquadro "Come scattare": esempi prima di aprire la fotocamera (static/js/scatto.js) -->
+    <div class="sfondo-modale" x-show="$store.scatto.aperto" x-transition.opacity @click.self="$store.scatto.chiudi()"
+         @keydown.escape.window="$store.scatto.chiudi()">
+      <div class="modale-scatto" role="dialog" aria-modal="true" :aria-label="$store.scatto.esempi.titolo">
+        <h2 x-text="$store.scatto.esempi.titolo"></h2>
+        <figure class="esempio-buono">
+          <div class="tondo" x-html="$store.scatto.esempi.buono.svg"></div>
+          <span class="segno ok" aria-hidden="true">✓</span>
+          <figcaption x-text="$store.scatto.esempi.buono.testo"></figcaption>
+        </figure>
+        <div class="esempi-errori">
+          <template x-for="e in $store.scatto.esempi.errori" :key="e.testo">
+            <figure>
+              <div class="tondo" x-html="e.svg"></div>
+              <span class="segno no" aria-hidden="true">✕</span>
+              <figcaption x-text="e.testo"></figcaption>
+            </figure>
+          </template>
+        </div>
+        <p class="piccolo testo-secondario" x-text="$store.scatto.esempi.nota"></p>
+        <button class="bottone primario largo" @click="$store.scatto.capito()">Capito</button>
+        <label class="casella piccolo"><input type="checkbox" x-model="$store.scatto.nonPiu"> Non mostrarlo più</label>
+      </div>
+    </div>
 
     <!-- Messaggi brevi (avvisi ed errori) -->
     <div class="avviso" x-show="$store.avviso.visibile" x-transition.opacity

@@ -23,6 +23,10 @@ in cui c'è qualcosa da fare.
   ostacoli davanti, oppure misurata con una foto di un foglio bianco (l'app legge i dati di
   scatto e calcola i lux, senza AI e senza salvare la foto). Confronto con la luce che vuole
   la specie e consiglio su dove spostarla.
+- **Guida iniziale** al primo accesso: 6 passi a schermo intero (benvenuto, città per il meteo,
+  clima di casa, stanze, promemoria con le istruzioni per iPhone, prima pianta). Si può saltare
+  e rivedere da Impostazioni. Prima di ogni foto (riconoscimento, diagnosi, misura della luce)
+  un riquadro "Come scattare" mostra esempi di foto giuste e sbagliate.
 - **Pagina Oggi**: cure in ritardo, di oggi e dei prossimi giorni, con il tasto *Fatto*
   (annullabile) e i ricontrolli dopo una diagnosi.
 - **Notifiche push** alle 8:00 ora italiana, solo se ci sono cure da fare.

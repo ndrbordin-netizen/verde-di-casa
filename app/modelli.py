@@ -35,6 +35,8 @@ class Casa(Base):
     umidita_estate: Mapped[int] = mapped_column(Integer, default=55)
     temperatura_autunno: Mapped[float] = mapped_column(Float, default=20.0)
     umidita_autunno: Mapped[int] = mapped_column(Integer, default=50)
+    # La guida iniziale è stata completata (o saltata): non ricompare all'apertura
+    guida_completata: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
     aggiornata_il: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=adesso_utc, onupdate=adesso_utc)
 
     def clima(self, stagione: str) -> tuple[float, int]:

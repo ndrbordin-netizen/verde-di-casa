@@ -163,7 +163,7 @@
                x-text="'Dalla posizione l\'app avrebbe stimato: ' + LUCE[cure.luce.stima || 'media'].toLowerCase() + '.'"></p>
 
             <div class="riga" style="margin-top: 0.5rem">
-              <label class="bottone">
+              <label class="bottone" @click="$store.scatto.prima($event, 'luce')">
                 <span x-text="misuraInCorso ? 'Misura in corso…' : (cure.luce.origine === 'misura' ? '📷 Rifai la misura' : '📷 Misura con una foto')"></span>
                 <input type="file" accept="image/*" @change="misuraLuce" hidden :disabled="misuraInCorso">
               </label>

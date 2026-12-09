@@ -1,0 +1,187 @@
+<section x-data="paginaBenvenuto" class="guida">
+  <template x-if="caricamento"><div class="centrato"><div class="spinner"></div></div></template>
+
+  <template x-if="!caricamento && casa">
+    <div class="guida-pagina">
+      <!-- In alto: indietro, pallini di avanzamento, salta -->
+      <div class="guida-testa">
+        <button class="bottone-testo" @click="indietro" x-show="passo > 0" aria-label="Indietro">← Indietro</button>
+        <span x-show="passo === 0"></span>
+        <div class="guida-pallini" aria-hidden="true">
+          <template x-for="(p, i) in PASSI" :key="p">
+            <span :class="{ attivo: i === passo, fatto: i < passo }"></span>
+          </template>
+        </div>
+        <button class="bottone-testo" @click="termina()">Salta</button>
+      </div>
+
+      <!-- 1. Benvenuto -->
+      <div class="guida-passo" x-show="nomePasso === 'benvenuto'">
+        <h1>Cure su misura per la tua casa</h1>
+        <div class="guida-illustrazione piccola" x-html="ILLUSTRAZIONI.benvenuto"></div>
+        <ul class="guida-punti">
+          <li><span>📅</span><div><strong>Date calcolate per te</strong><br>Annaffiature e concime secondo stanza, luce, stagione e meteo.</div></li>
+          <li><span>🔔</span><div><strong>Promemoria</strong><br>Un avviso al mattino, solo quando c'è qualcosa da fare.</div></li>
+          <li><span>🩺</span><div><strong>Diagnosi con una foto</strong><br>Foglie gialle o macchie? Ti diciamo cosa fare.</div></li>
+        </ul>
+        <p class="guida-nota">Ti faccio qualche domanda veloce: bastano due minuti.</p>
+      </div>
+
+      <!-- 2. Città -->
+      <div class="guida-passo" x-show="nomePasso === 'citta'">
+        <h1>Vuoi cure che tengono conto del meteo?</h1>
+        <div class="guida-illustrazione" x-html="ILLUSTRAZIONI.meteo"></div>
+        <p class="guida-testo">Con il caldo la terra asciuga prima, con il fresco dopo. Dimmi la tua città per
+          leggere le previsioni.</p>
+        <template x-if="casa.latitudine !== null">
+          <p class="guida-fatto">✓ <strong x-text="casa.citta || 'Posizione impostata'"></strong></p>
+        </template>
+        <form class="riga" @submit.prevent="cercaCitta">
+          <input class="cresce" type="search" placeholder="Cerca la città" x-model="ricerca" aria-label="Città">
+          <button class="bottone" type="submit" :disabled="lavoro">Cerca</button>
+        </form>
+        <ul class="lista" x-show="risultati.length">
+          <template x-for="r in risultati" :key="r.latitudine + ',' + r.longitudine">
+            <li>
+              <button class="bottone-lista" @click="scegliCitta(r)">
+                <strong x-text="r.nome"></strong>
+                <span class="testo-secondario piccolo" x-text="r.zona"></span>
+              </button>
+            </li>
+          </template>
+        </ul>
+        <button class="bottone-testo" type="button" @click="usaPosizione" :disabled="lavoro">📍 Usa la mia posizione</button>
+      </div>
+
+      <!-- 3. Clima di casa -->
+      <div class="guida-passo" x-show="nomePasso === 'clima'">
+        <h1>Com'è la tua casa adesso?</h1>
+        <div class="guida-illustrazione piccola" x-html="ILLUSTRAZIONI.clima"></div>
+        <p class="guida-testo">
+          Siamo in <strong x-text="ICONE_STAGIONI[casa.stagione_attuale] + ' ' + STAGIONI[casa.stagione_attuale].toLowerCase()"></strong>.
+          Indica la temperatura media e l'umidità di casa: ho messo dei valori tipici, cambiali se li conosci.
+        </p>
+        <div class="campi-affiancati">
+          <div>
+            <label for="g-temp">Temperatura</label>
+            <div class="campo-unita">
+              <input id="g-temp" type="number" step="0.5" min="0" max="40" inputmode="decimal" x-model="temperatura">
+              <span>°C</span>
+            </div>
+          </div>
+          <div>
+            <label for="g-umid">Umidità</label>
+            <div class="campo-unita">
+              <input id="g-umid" type="number" step="1" min="5" max="100" inputmode="numeric" x-model="umidita">
+              <span>%</span>
+            </div>
+          </div>
+        </div>
+        <p class="guida-nota">Non hai un termoigrometro? Va bene così. Le altre stagioni le trovi nella pagina Casa.</p>
+      </div>
+
+      <!-- 4. Stanze -->
+      <div class="guida-passo" x-show="nomePasso === 'stanze'">
+        <h1>Dove vivono le tue piante?</h1>
+        <div class="guida-illustrazione piccola" x-html="ILLUSTRAZIONI.stanze"></div>
+        <p class="guida-testo">Aggiungi le stanze con le piante e dimmi dove guarda la finestra: a sud entra più sole, a nord meno.</p>
+
+        <ul class="guida-stanze" x-show="stanze.length">
+          <template x-for="s in stanze" :key="s.id">
+            <li>✓ <strong x-text="s.nome"></strong> <span class="testo-secondario" x-text="'· finestra a ' + ESPOSIZIONI[s.esposizione]"></span></li>
+          </template>
+        </ul>
+
+        <label for="g-stanza" x-text="stanze.length ? 'Un\'altra stanza' : 'Nome della stanza'"></label>
+        <input id="g-stanza" type="text" maxlength="80" x-model="nuovaStanza.nome" placeholder="Es. Soggiorno">
+        <div class="guida-chip">
+          <template x-for="n in nomiSuggeriti()" :key="n">
+            <button type="button" class="chip" :class="{ scelto: nuovaStanza.nome === n }" @click="nuovaStanza.nome = n" x-text="n"></button>
+          </template>
+        </div>
+        <label>La finestra guarda a</label>
+        <div class="guida-esposizioni">
+          <template x-for="(nome, chiave) in ESPOSIZIONI" :key="chiave">
+            <button type="button" class="chip grande" :class="{ scelto: nuovaStanza.esposizione === chiave }"
+                    @click="nuovaStanza.esposizione = chiave">
+              <strong x-text="chiave"></strong><span x-text="nome"></span>
+            </button>
+          </template>
+        </div>
+        <button class="bottone largo" type="button" @click="aggiungiStanza"
+                :disabled="!nuovaStanza.nome.trim() || !nuovaStanza.esposizione">+ Aggiungi la stanza</button>
+        <p class="guida-nota">Non sai l'esposizione? Guarda da che parte sorge il sole: lì è est.</p>
+      </div>
+
+      <!-- 5. Promemoria -->
+      <div class="guida-passo" x-show="nomePasso === 'promemoria'">
+        <h1>Vuoi un avviso quando le piante hanno bisogno di te?</h1>
+        <div class="guida-telefono" aria-hidden="true">
+          <div class="guida-notifica">
+            <img src="/static/icone/icona-192.png" alt="">
+            <div><strong>🌿 3 cure per oggi</strong><br><span>Annaffia: Pothos, Felce · Controlla: Ficus</span></div>
+            <small>8:00</small>
+          </div>
+          <div class="guida-notifica seconda">
+            <img src="/static/icone/icona-192.png" alt="">
+            <div><strong>🌿 1 cura per oggi (1 in ritardo)</strong><br><span>Annaffia: Monstera</span></div>
+            <small>ieri</small>
+          </div>
+        </div>
+        <p class="guida-testo">Ogni mattina alle 8, solo nei giorni in cui c'è qualcosa da fare. Niente avvisi inutili.</p>
+
+        <template x-if="notificheAttive">
+          <p class="guida-fatto">✓ Promemoria attivi su questo telefono</p>
+        </template>
+        <template x-if="!notificheAttive && push && !push.configurato">
+          <p class="guida-nota">Le notifiche non sono ancora configurate sul server: potrai attivarle più tardi da Impostazioni.</p>
+        </template>
+        <template x-if="!notificheAttive && push && push.configurato && supporto === 'ios_da_installare'">
+          <div class="avviso-box">
+            <p><strong>Su iPhone serve prima aggiungere l'app alla schermata Home</strong></p>
+            <ol class="piccolo">
+              <li>Apri questa pagina in <strong>Safari</strong></li>
+              <li>Tocca <strong>Condividi</strong> (il quadrato con la freccia in su)</li>
+              <li>Scegli <strong>Aggiungi alla schermata Home</strong></li>
+              <li>Apri Verde di Casa dall'icona e attiva i promemoria da <strong>Altro → Notifiche</strong></li>
+            </ol>
+          </div>
+        </template>
+        <template x-if="!notificheAttive && push && push.configurato && supporto === 'non_supportate'">
+          <p class="guida-nota">Questo browser non supporta le notifiche.</p>
+        </template>
+        <template x-if="!notificheAttive && push && push.configurato && supporto === 'ok'">
+          <div>
+            <p class="errore piccolo" x-show="permesso === 'denied'">
+              Le notifiche sono bloccate: riabilitale dalle impostazioni del telefono.
+            </p>
+            <button class="bottone largo" @click="attivaNotifiche" :disabled="lavoro || permesso === 'denied'">🔔 Attiva i promemoria</button>
+          </div>
+        </template>
+      </div>
+
+      <!-- 6. Prima pianta -->
+      <div class="guida-passo" x-show="nomePasso === 'pianta'">
+        <h1>Aggiungiamo la tua prima pianta</h1>
+        <div class="guida-illustrazione" x-html="ILLUSTRAZIONI.prima_pianta"></div>
+        <p class="guida-testo" x-show="aiAttiva">Fai una foto: l'app riconosce la specie e prepara la scheda di cura. Tu controlli e confermi.</p>
+        <p class="guida-testo" x-show="!aiAttiva">Cercala tra le specie più comuni o inserisci la scheda a mano.</p>
+      </div>
+
+      <!-- In basso: pulsante principale -->
+      <div class="guida-piede">
+        <template x-if="nomePasso !== 'pianta'">
+          <button class="bottone primario largo" @click="avanti" :disabled="lavoro"
+                  x-text="nomePasso === 'benvenuto' ? 'Iniziamo' : 'Continua'"></button>
+        </template>
+        <template x-if="nomePasso === 'pianta'">
+          <div>
+            <button class="bottone primario largo" @click="termina('#/pianta-modulo')"
+                    x-text="aiAttiva ? '📷 Aggiungi con una foto' : 'Aggiungi la prima pianta'"></button>
+            <button class="bottone-testo largo" @click="termina()">Lo faccio dopo</button>
+          </div>
+        </template>
+      </div>
+    </div>
+  </template>
+</section>

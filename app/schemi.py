@@ -35,6 +35,11 @@ class CasaIn(Schema):
 
 class CasaOut(CasaIn):
     stagione_attuale: str  # inverno | primavera | estate | autunno
+    guida_completata: bool = False
+
+
+class GuidaIn(Schema):
+    completata: bool
 
 
 # --- Stanze ---

@@ -7,7 +7,7 @@
     <div class="scheda scheda-ai" x-show="aiAttiva">
       <h2>Riconoscila da una foto</h2>
       <p class="testo-secondario piccolo">L'AI propone la specie e la scheda di cura: tu confermi o correggi.</p>
-      <label class="bottone primario largo bottone-file">
+      <label class="bottone primario largo bottone-file" @click="$store.scatto.prima($event, 'pianta')">
         <span>📷 Scatta o scegli una foto</span>
         <input type="file" accept="image/*" @change="fotoDaRiconoscere">
       </label>
@@ -69,7 +69,7 @@
             </div>
           </template>
           <div class="riga" style="margin-top: 1rem">
-            <label class="bottone primario bottone-file">
+            <label class="bottone primario bottone-file" @click="$store.scatto.prima($event, 'pianta')">
               <span>Riprova con un'altra foto</span>
               <input type="file" accept="image/*" @change="fotoDaRiconoscere">
             </label>

@@ -4,6 +4,7 @@
 
 import { api } from "./api.js";
 import { registraPagine } from "./pagine/index.js";
+import { storeScatto } from "./scatto.js";
 
 // Icone della barra in basso (SVG semplici, colore dal CSS)
 const ICONE = {
@@ -55,6 +56,9 @@ document.addEventListener("alpine:init", () => {
   // Parametri del percorso corrente, leggibili dai componenti delle pagine
   Alpine.store("percorso", { sezione: "oggi", parametri: [] });
 
+  // Riquadro "Come scattare" (vedi scatto.js), comune a tutte le pagine
+  Alpine.store("scatto", storeScatto());
+
   registraPagine(Alpine);
 
   Alpine.data("appShell", () => ({
@@ -82,7 +86,19 @@ document.addEventListener("alpine:init", () => {
         this.stato = "login";
         this.erroreLogin = e.message;
       }
-      if (this.stato === "app") this.$nextTick(() => this.naviga());
+      if (this.stato === "app") await this.avviaApp();
+    },
+
+    // Dopo l'accesso: al primo utilizzo parte la guida iniziale, poi la pagina richiesta
+    async avviaApp() {
+      try {
+        const casa = await api.get("/api/casa");
+        const pagina = leggiPercorso().sezione;
+        if (!casa.guida_completata && (pagina === "oggi" || !location.hash)) location.hash = "#/benvenuto";
+      } catch {
+        /* senza profilo casa si apre comunque l'app */
+      }
+      this.$nextTick(() => this.naviga());
     },
 
     async accedi() {
@@ -92,7 +108,7 @@ document.addEventListener("alpine:init", () => {
         await api.post("/api/auth/login", { password: this.password });
         this.password = "";
         this.stato = "app";
-        this.$nextTick(() => this.naviga());
+        await this.avviaApp();
       } catch (e) {
         this.erroreLogin = e.message;
       } finally {

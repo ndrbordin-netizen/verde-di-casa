@@ -19,7 +19,7 @@
               giorno e la parte malata da vicino, aiuta molto.
             </p>
             <template x-if="!fileFoto">
-              <label class="bottone primario largo bottone-file">
+              <label class="bottone primario largo bottone-file" @click="$store.scatto.prima($event, 'diagnosi')">
                 <span>📷 Scatta o scegli una foto</span>
                 <input type="file" accept="image/*" @change="sceltaFoto">
               </label>
