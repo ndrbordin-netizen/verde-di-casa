@@ -1,7 +1,7 @@
 """Pianificatore: collega il motore delle cure (puro) al database.
 
 Per ogni pianta legge specie, stanza, storico delle attività e situazione della casa
-(riscaldamento, meteo), chiede al motore gli intervalli corretti e calcola le date:
+(clima della stagione, meteo), chiede al motore gli intervalli corretti e calcola le date:
 
     prossima scadenza = ultima volta che è stata fatta + intervallo corretto di oggi
 
@@ -18,7 +18,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.cure import motore
-from app.cure.calendario import riscaldamento_acceso
+from app.cure.calendario import CLIMA_PREDEFINITO, stagione
 from app.cure.motore import Contesto, DatiSpecie, DatiStanza, GiornoPrevisto, Intervallo, TipoAttivita
 from app.modelli import Attivita, Casa, Diagnosi, Pianta
 from app.servizi import meteo
@@ -66,19 +66,16 @@ def dati_stanza(pianta: Pianta) -> DatiStanza | None:
 
 
 def contesto(db: Session, giorno: date, con_meteo: bool = True) -> Contesto:
-    """Situazione della casa nel giorno indicato: riscaldamento e previsioni meteo."""
+    """Situazione della casa nel giorno indicato: clima della stagione e previsioni meteo."""
     casa = db.get(Casa, 1)
-    acceso = riscaldamento_acceso(
-        giorno,
-        casa.riscaldamento_inizio if casa else "10-15",
-        casa.riscaldamento_fine if casa else "04-15",
-    )
+    s = stagione(giorno)
+    temperatura, umidita = casa.clima(s.value) if casa else CLIMA_PREDEFINITO[s]
     previsioni = None
     if con_meteo and casa and casa.latitudine is not None and casa.longitudine is not None:
         prev = meteo.previsioni(db, casa.latitudine, casa.longitudine)
         if prev:
             previsioni = [GiornoPrevisto(g.data, g.t_max, g.t_min, g.umidita) for g in prev.giorni]
-    return Contesto(giorno=giorno, riscaldamento_acceso=acceso, previsioni=previsioni)
+    return Contesto(giorno=giorno, temperatura_casa=temperatura, umidita_casa=umidita, previsioni=previsioni)
 
 
 # --- Calcolo delle scadenze ---

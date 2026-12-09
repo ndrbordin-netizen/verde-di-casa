@@ -1,36 +1,15 @@
-"""Test del modulo 2: calendario del riscaldamento, profilo casa, stanze, meteo."""
+"""Test del modulo 2: stagioni, profilo casa con clima per stagione, stanze, meteo."""
 
 from datetime import date, datetime, timedelta, timezone
 
 import httpx
 import pytest
 
-from app.cure.calendario import Stagione, riscaldamento_acceso, stagione
+from app.cure.calendario import Stagione, stagione
 from app.servizi import meteo
 
 
 # --- Calendario ---
-
-@pytest.mark.parametrize(
-    "giorno, atteso",
-    [
-        (date(2026, 10, 14), False),  # il giorno prima dell'accensione
-        (date(2026, 10, 15), True),   # primo giorno (incluso)
-        (date(2026, 12, 25), True),
-        (date(2027, 1, 10), True),    # dopo capodanno
-        (date(2027, 4, 15), True),    # ultimo giorno (incluso)
-        (date(2027, 4, 16), False),
-        (date(2027, 7, 1), False),
-    ],
-)
-def test_riscaldamento_periodo_a_cavallo_di_capodanno(giorno, atteso):
-    assert riscaldamento_acceso(giorno, "10-15", "04-15") is atteso
-
-
-def test_riscaldamento_periodo_nello_stesso_anno():
-    assert riscaldamento_acceso(date(2026, 2, 1), "01-10", "03-31") is True
-    assert riscaldamento_acceso(date(2026, 12, 1), "01-10", "03-31") is False
-
 
 def test_stagioni():
     assert stagione(date(2026, 1, 15)) is Stagione.INVERNO
@@ -50,24 +29,34 @@ def test_api_protette_senza_login(client):
 def test_casa_valori_predefiniti(client_loggato):
     casa = client_loggato.get("/api/casa").json()
     assert casa["citta"] is None
-    assert casa["riscaldamento_inizio"] == "10-15"
-    assert casa["riscaldamento_fine"] == "04-15"
+    assert (casa["temperatura_inverno"], casa["umidita_inverno"]) == (20.0, 40)
+    assert (casa["temperatura_estate"], casa["umidita_estate"]) == (26.0, 55)
+    assert casa["stagione_attuale"] in {"inverno", "primavera", "estate", "autunno"}
 
 
 def test_aggiorna_casa(client_loggato):
     r = client_loggato.put(
         "/api/casa",
         json={"citta": "Bergamo", "latitudine": 45.69, "longitudine": 9.67,
-              "riscaldamento_inizio": "11-1", "riscaldamento_fine": "03-31"},
+              "temperatura_inverno": 19.5, "umidita_inverno": 35},
     )
     assert r.status_code == 200
-    assert r.json()["riscaldamento_inizio"] == "11-01"  # normalizzato
-    assert client_loggato.get("/api/casa").json()["citta"] == "Bergamo"
+    casa = client_loggato.get("/api/casa").json()
+    assert casa["citta"] == "Bergamo"
+    assert (casa["temperatura_inverno"], casa["umidita_inverno"]) == (19.5, 35)
+    assert casa["temperatura_estate"] == 26.0  # non indicata: valore predefinito
 
 
-def test_casa_data_non_valida(client_loggato):
-    r = client_loggato.put("/api/casa", json={"riscaldamento_inizio": "13-40", "riscaldamento_fine": "04-15"})
-    assert r.status_code == 422
+@pytest.mark.parametrize("campo, valore", [("temperatura_estate", 45), ("temperatura_inverno", -2),
+                                           ("umidita_autunno", 0), ("umidita_primavera", 101)])
+def test_clima_fuori_dai_limiti(client_loggato, campo, valore):
+    assert client_loggato.put("/api/casa", json={campo: valore}).status_code == 422
+
+
+def test_stagione_attuale(client_loggato, monkeypatch):
+    from app.api import casa as api_casa
+    monkeypatch.setattr(api_casa, "oggi", lambda: date(2026, 7, 10))
+    assert client_loggato.get("/api/casa").json()["stagione_attuale"] == "estate"
 
 
 # --- API stanze ---

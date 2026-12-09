@@ -67,18 +67,39 @@ class TestBaseStagionale:
 # ---------------------------------------------------------------------------
 
 class TestRegoleAnnaffiatura:
-    def test_riscaldamento_acceso(self):
-        i = intervallo_annaffiatura(SPECIE, NEUTRA, Contesto(INVERNO, riscaldamento_acceso=True))
-        assert [c.fattore for c in i.correzioni] == [m.FATTORE_RISCALDAMENTO]
-        assert i.giorni == round(14 * 0.85)  # 12
+    @pytest.mark.parametrize("temperatura, atteso", [
+        (17.5, [1.15]),   # casa fresca
+        (18.0, []),       # da 18 a 23 °C nessuna correzione
+        (22.5, []),
+        (23.0, [0.95]),   # tiepida
+        (26.0, [0.85]),   # calda
+        (29.0, [0.85]),
+    ])
+    def test_temperatura_della_casa(self, temperatura, atteso):
+        i = intervallo_annaffiatura(SPECIE, NEUTRA, Contesto(ESTATE, temperatura_casa=temperatura))
+        assert [c.fattore for c in i.correzioni] == atteso
 
-    def test_termosifone_vicino_conta_solo_col_riscaldamento(self):
+    @pytest.mark.parametrize("umidita, atteso", [(30, [0.85]), (39, [0.85]), (40, []), (60, []), (61, [1.15])])
+    def test_umidita_della_casa(self, umidita, atteso):
+        i = intervallo_annaffiatura(SPECIE, NEUTRA, Contesto(ESTATE, umidita_casa=umidita))
+        assert [c.fattore for c in i.correzioni] == atteso
+
+    def test_clima_non_indicato_nessuna_correzione(self):
+        assert intervallo_annaffiatura(SPECIE, NEUTRA, Contesto(INVERNO)).correzioni == []
+
+    def test_casa_calda_e_secca(self):
+        i = intervallo_annaffiatura(SPECIE, NEUTRA, Contesto(ESTATE, temperatura_casa=27, umidita_casa=35))
+        assert [c.fattore for c in i.correzioni] == [m.FATTORE_CASA_CALDA, m.FATTORE_ARIA_SECCA]
+        assert "27 °C" in motivi(i) and "35 %" in motivi(i)
+        assert i.giorni == round(7 * 0.85 * 0.85)  # 5
+
+    def test_termosifone_vicino_conta_solo_in_inverno(self):
         stanza = DatiStanza(esposizione="E", termosifone_vicino=True)
-        spento = intervallo_annaffiatura(SPECIE, stanza, Contesto(ESTATE, riscaldamento_acceso=False))
-        assert spento.correzioni == []
-        acceso = intervallo_annaffiatura(SPECIE, stanza, Contesto(INVERNO, riscaldamento_acceso=True))
-        assert [c.fattore for c in acceso.correzioni] == [m.FATTORE_RISCALDAMENTO, m.FATTORE_TERMOSIFONE]
-        assert acceso.giorni == round(14 * 0.85 * 0.80)  # 10
+        for giorno in (ESTATE, PRIMAVERA, AUTUNNO):
+            assert intervallo_annaffiatura(SPECIE, stanza, Contesto(giorno)).correzioni == []
+        inverno = intervallo_annaffiatura(SPECIE, stanza, Contesto(INVERNO))
+        assert [c.fattore for c in inverno.correzioni] == [m.FATTORE_TERMOSIFONE]
+        assert inverno.giorni == round(14 * 0.80)  # 11
 
     @pytest.mark.parametrize("esposizione, atteso", [("S", 0.90), ("O", 0.95), ("E", 1.00), ("N", 1.10)])
     def test_esposizione(self, esposizione, atteso):
@@ -93,7 +114,7 @@ class TestRegoleAnnaffiatura:
         fattori = [c.fattore for c in intervallo_annaffiatura(SPECIE, stanza, Contesto(INVERNO)).correzioni]
         assert fattori == ([] if atteso == 1.0 else [atteso])
 
-    @pytest.mark.parametrize("umidita, atteso", [("secca", 0.85), ("normale", 1.00), ("umida", 1.15)])
+    @pytest.mark.parametrize("umidita, atteso", [("secca", 0.90), ("normale", 1.00), ("umida", 1.10)])
     def test_umidita_della_stanza(self, umidita, atteso):
         stanza = DatiStanza(esposizione="E", umidita=umidita)
         fattori = [c.fattore for c in intervallo_annaffiatura(SPECIE, stanza, Contesto(INVERNO)).correzioni]
@@ -136,10 +157,13 @@ class TestMeteo:
         c = Contesto(ESTATE, previsioni=previsioni(ieri_l_altro, [40, 40, 25, 25, 25]))
         assert intervallo_annaffiatura(SPECIE, NEUTRA, c).correzioni == []
 
-    def test_meteo_ignorato_col_riscaldamento_acceso(self):
-        c = Contesto(INVERNO, riscaldamento_acceso=True, previsioni=previsioni(INVERNO, [5, 4, 6]))
-        fattori = [x.fattore for x in intervallo_annaffiatura(SPECIE, NEUTRA, c).correzioni]
-        assert fattori == [m.FATTORE_RISCALDAMENTO]  # niente "giornate fresche"
+    def test_meteo_ignorato_in_inverno(self):
+        c = Contesto(INVERNO, previsioni=previsioni(INVERNO, [5, 4, 6]))
+        assert intervallo_annaffiatura(SPECIE, NEUTRA, c).correzioni == []  # niente "giornate fresche"
+
+    def test_meteo_conta_in_autunno(self):
+        c = Contesto(AUTUNNO, previsioni=previsioni(AUTUNNO, [12, 13, 14]))
+        assert [x.fattore for x in intervallo_annaffiatura(SPECIE, NEUTRA, c).correzioni] == [m.FATTORE_FRESCO]
 
     def test_meteo_non_disponibile(self):
         for prev in (None, []):
@@ -158,12 +182,13 @@ class TestMeteo:
 
 class TestCombinazione:
     def test_caso_reale_soggiorno_in_inverno(self):
-        """Pothos in soggiorno a sud, vicino alla finestra e al termosifone, aria secca, inverno."""
+        """Pothos in soggiorno a sud, vicino alla finestra e al termosifone, stanza secca,
+        casa a 21 °C con aria secca (35 %), inverno."""
         pothos = DatiSpecie(acqua_estate_giorni=7, acqua_inverno_giorni=12)
         soggiorno = DatiStanza(esposizione="S", distanza_finestra="vicino", termosifone_vicino=True, umidita="secca")
-        i = intervallo_annaffiatura(pothos, soggiorno, Contesto(INVERNO, riscaldamento_acceso=True))
-        # 0.85 * 0.80 * 0.90 * 0.95 * 0.85 = 0.494 → limitato a 0.5 → 12 * 0.5 = 6
-        assert i.limitato is True
+        i = intervallo_annaffiatura(pothos, soggiorno, Contesto(INVERNO, temperatura_casa=21, umidita_casa=35))
+        # aria secca 0.85 * termosifone 0.80 * sud 0.90 * vicino 0.95 * stanza secca 0.90 = 0.523 → 12 * 0.523 = 6
+        assert i.limitato is False
         assert i.giorni == 6
         assert len(i.correzioni) == 5
 
@@ -172,8 +197,8 @@ class TestCombinazione:
         stanza = DatiStanza(esposizione="N", distanza_finestra="lontano", umidita="umida")
         c = Contesto(ESTATE, previsioni=previsioni(ESTATE, [12, 12, 12]))
         i = intervallo_annaffiatura(SPECIE, stanza, c, vaso_cm=40)
-        # 1.10 * 1.10 * 1.15 * 1.10 * 1.10 = 1.68 → sotto il limite 2.0
-        assert i.limitato is False and i.giorni == round(7 * 1.10 * 1.10 * 1.15 * 1.10 * 1.10)
+        # 1.10 * 1.10 * 1.10 * 1.10 * 1.10 = 1.61 → sotto il limite 2.0
+        assert i.limitato is False and i.giorni == round(7 * 1.10 ** 5)
         # Con un limite più basso viene contenuto
         try:
             m.FATTORE_MASSIMO = 1.5
@@ -190,9 +215,9 @@ class TestCombinazione:
 
     def test_ogni_correzione_ha_un_motivo(self):
         stanza = DatiStanza(esposizione="S", distanza_finestra="vicino", termosifone_vicino=True, umidita="secca")
-        i = intervallo_annaffiatura(SPECIE, stanza, Contesto(INVERNO, riscaldamento_acceso=True), vaso_cm=8)
+        i = intervallo_annaffiatura(SPECIE, stanza, Contesto(INVERNO, umidita_casa=30), vaso_cm=8)
         assert all(c.motivo for c in i.correzioni)
-        assert "riscaldamento" in motivi(i) and "termosifone" in motivi(i) and "vaso piccolo" in motivi(i)
+        assert "aria secca in casa" in motivi(i) and "termosifone" in motivi(i) and "vaso piccolo" in motivi(i)
 
     def test_percentuale_leggibile(self):
         assert m.Correzione(0.85, "x").percentuale == -15
@@ -242,10 +267,13 @@ class TestControllo:
 
     def test_piu_frequente_con_termosifone_acceso(self):
         stanza = DatiStanza(esposizione="E", termosifone_vicino=True)
-        assert intervallo_controllo(DatiSpecie(controllo_giorni=14), stanza,
-                                    Contesto(INVERNO, riscaldamento_acceso=True)).giorni == round(14 * 0.75)
-        assert intervallo_controllo(DatiSpecie(controllo_giorni=14), stanza,
-                                    Contesto(ESTATE, riscaldamento_acceso=False)).giorni == 14
+        assert intervallo_controllo(DatiSpecie(controllo_giorni=14), stanza, Contesto(INVERNO)).giorni == round(14 * 0.75)
+        assert intervallo_controllo(DatiSpecie(controllo_giorni=14), stanza, Contesto(ESTATE)).giorni == 14
+
+    def test_piu_frequente_con_aria_secca(self):
+        specie = DatiSpecie(controllo_giorni=14)
+        assert intervallo_controllo(specie, NEUTRA, Contesto(ESTATE, umidita_casa=35)).giorni == round(14 * 0.75)
+        assert intervallo_controllo(specie, NEUTRA, Contesto(ESTATE, umidita_casa=50)).giorni == 14
 
 
 # ---------------------------------------------------------------------------
@@ -298,8 +326,19 @@ class TestConsigli:
 
     def test_umidita_alta_e_termosifone(self):
         stanza = DatiStanza(esposizione="E", termosifone_vicino=True)
-        testo = " ".join(consigli(DatiSpecie(umidita="alta"), stanza, Contesto(INVERNO, riscaldamento_acceso=True)))
+        testo = " ".join(consigli(DatiSpecie(umidita="alta"), stanza, Contesto(INVERNO)))
         assert "aria umida" in testo and "termosifone" in testo
+
+    def test_umidita_alta_in_casa_poco_umida(self):
+        specie = DatiSpecie(umidita="alta")
+        assert any("aria umida" in c for c in consigli(specie, NEUTRA, Contesto(ESTATE, umidita_casa=45)))
+        assert not any("aria umida" in c for c in consigli(specie, NEUTRA, Contesto(ESTATE, umidita_casa=55)))
+
+    def test_casa_troppo_fredda_per_la_specie(self):
+        specie = DatiSpecie(temperatura_minima=16)
+        testo = " ".join(consigli(specie, NEUTRA, Contesto(INVERNO, temperatura_casa=14)))
+        assert "14 °C" in testo and "16 °C" in testo
+        assert consigli(specie, NEUTRA, Contesto(INVERNO, temperatura_casa=20)) == []
 
     def test_notti_fredde_vicino_al_vetro(self):
         stanza = DatiStanza(esposizione="N", distanza_finestra="vicino")

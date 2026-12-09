@@ -541,3 +541,12 @@ h3.sottotitolo { font-size: 0.95rem; font-weight: 600; margin: 1.25rem 0 0.4rem;
 .lista-dispositivi li { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.3rem 0; border-bottom: 1px solid var(--bordo); }
 .lista-dispositivi li:last-child { border-bottom: 0; }
 .lista-dispositivi .bottone-icona { font-size: 1rem; color: var(--testo-secondario); }
+
+/* --- Clima di casa per stagione --- */
+.griglia-clima { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; margin-bottom: 0.75rem; }
+.stagione-clima { padding: 0.7rem; border: 1px solid var(--bordo); border-radius: 12px; }
+.stagione-clima.attuale { border-color: var(--verde); background: var(--verde-chiaro); }
+.stagione-clima label { margin-top: 0.5rem; font-size: 0.8rem; }
+.campo-unita { display: flex; align-items: center; gap: 0.35rem; }
+.campo-unita input { flex: 1; min-width: 0; }
+.campo-unita span { color: var(--testo-secondario); font-size: 0.9rem; }

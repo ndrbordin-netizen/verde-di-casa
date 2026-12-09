@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from app.api.piante import pianta_o_404
 from app.auth import richiede_login
 from app.cure import pianificatore
+from app.cure.calendario import stagione
 from app.cure.motore import Intervallo, TipoAttivita
 from app.db import get_db
 from app.modelli import Attivita
@@ -72,6 +73,11 @@ def _ricontrollo_json(r: pianificatore.Ricontrollo) -> dict:
     }
 
 
+def _clima_json(ctx) -> dict:
+    """Stagione in corso e clima di casa usato per i calcoli."""
+    return {"stagione": stagione(ctx.giorno).value, "temperatura": ctx.temperatura_casa, "umidita": ctx.umidita_casa}
+
+
 @router.get("/oggi")
 def pagina_oggi(db: Session = Depends(get_db)):
     oggi = oggi_locale()
@@ -79,7 +85,7 @@ def pagina_oggi(db: Session = Depends(get_db)):
     ctx = pianificatore.contesto(db, oggi)  # usa la cache del meteo: nessuna chiamata in più
     return {
         "data": oggi.isoformat(),
-        "riscaldamento_acceso": ctx.riscaldamento_acceso,
+        "clima": _clima_json(ctx),
         "meteo_disponibile": ctx.previsioni is not None,
         "in_ritardo": [_scadenza_json(s) for s in scadenze if s.stato == "in_ritardo"],
         "oggi": [_scadenza_json(s) for s in scadenze if s.stato == "oggi"],
@@ -98,7 +104,7 @@ def cure_della_pianta(pianta_id: int, db: Session = Depends(get_db)):
     return {
         "data": oggi.isoformat(),
         "attiva": pianta.attiva,
-        "riscaldamento_acceso": ctx.riscaldamento_acceso,
+        "clima": _clima_json(ctx),
         "meteo_disponibile": ctx.previsioni is not None,
         "scadenze": [_scadenza_json(s, con_pianta=False) for s in cure.scadenze],
         "consigli": cure.consigli,

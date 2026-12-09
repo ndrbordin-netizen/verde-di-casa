@@ -1,7 +1,7 @@
 """Test del modulo 4 lato database: pianificatore, pagina Oggi, tasto Fatto, storico.
 
-La data di "oggi" è fissata al 15 gennaio 2027 (inverno, riscaldamento acceso con il
-periodo predefinito 15 ottobre - 15 aprile) e il meteo è disattivato.
+La data di "oggi" è fissata al 15 gennaio 2027 (inverno), la casa in inverno è a 21 °C
+con aria secca (35 %) e il meteo è disattivato.
 """
 
 from datetime import date, datetime, timezone
@@ -18,6 +18,11 @@ OGGI = date(2027, 1, 15)
 @pytest.fixture(autouse=True)
 def oggi_fisso(monkeypatch):
     monkeypatch.setattr(api_cure, "oggi_locale", lambda: OGGI)
+
+
+@pytest.fixture(autouse=True)
+def inverno_secco(client_loggato):
+    client_loggato.put("/api/casa", json={"temperatura_inverno": 21, "umidita_inverno": 35})
 
 
 def crea_pianta(client, chiave="pothos", aggiunta=date(2027, 1, 1), **altri):
@@ -37,21 +42,21 @@ def per_tipo(cure):
 def test_cure_di_una_pianta_nuova(client_loggato):
     p = crea_pianta(client_loggato)
     cure = client_loggato.get(f"/api/piante/{p['id']}/cure").json()
-    assert cure["riscaldamento_acceso"] is True
+    assert cure["clima"] == {"stagione": "inverno", "temperatura": 21.0, "umidita": 35}
     s = per_tipo(cure)
 
-    # Pothos in inverno: base 12 giorni, riscaldamento acceso x0.85 → 10 giorni dal 1° gennaio
+    # Pothos in inverno: base 12 giorni, aria secca in casa x0.85 → 10 giorni dal 1° gennaio
     acqua = s["annaffiatura"]
     assert acqua["intervallo"]["giorni_base"] == 12 and acqua["intervallo"]["giorni"] == 10
     assert acqua["data"] == "2027-01-11" and acqua["stato"] == "in_ritardo" and acqua["giorni_ritardo"] == 4
-    assert "riscaldamento" in acqua["intervallo"]["correzioni"][0]["motivo"]
+    assert "aria secca" in acqua["intervallo"]["correzioni"][0]["motivo"]
 
     # Concime sospeso in inverno, con data di ripresa
     assert s["concimazione"]["stato"] == "sospesa" and s["concimazione"]["data"] is None
     assert "primavera" in s["concimazione"]["intervallo"]["motivo_sospensione"]
 
-    # Controllo ogni 14 giorni → 15 gennaio: oggi
-    assert s["controllo"]["data"] == "2027-01-15" and s["controllo"]["stato"] == "oggi"
+    # Controllo ogni 14 giorni, con aria secca x0.75 → 10 giorni: 11 gennaio, in ritardo
+    assert s["controllo"]["data"] == "2027-01-11" and s["controllo"]["stato"] == "in_ritardo"
 
     # Rinvaso: aggiunta il 1/1/2027 + 24 mesi = 1/1/2029 → primavera: 1/3/2029
     assert s["rinvaso"]["data"] == "2029-03-01"
@@ -64,7 +69,7 @@ def test_stanza_cambia_le_cure(client_loggato):
     p = crea_pianta(client_loggato, stanza_id=stanza["id"])
     cure = client_loggato.get(f"/api/piante/{p['id']}/cure").json()
     acqua = per_tipo(cure)["annaffiatura"]["intervallo"]
-    assert acqua["giorni"] == 6 and acqua["limitato"] is True   # vedi test del motore
+    assert acqua["giorni"] == 6   # vedi test del motore
     assert per_tipo(cure)["controllo"]["intervallo"]["giorni"] == round(14 * 0.75)
     assert any("termosifone" in c for c in cure["consigli"])
 
@@ -123,15 +128,15 @@ def test_rinvaso_dalla_data_di_acquisto(client_loggato):
 
 
 def test_pagina_oggi(client_loggato):
-    a = crea_pianta(client_loggato, nome="Annaffiare", aggiunta=date(2027, 1, 1))     # acqua l'11: in ritardo
+    a = crea_pianta(client_loggato, nome="Annaffiare", aggiunta=date(2027, 1, 1))     # acqua e controllo l'11: in ritardo
     b = crea_pianta(client_loggato, chiave="zamioculcas", nome="Zamia", aggiunta=date(2027, 1, 15))  # tutto lontano
     oggi = client_loggato.get("/api/oggi").json()
-    assert oggi["data"] == "2027-01-15" and oggi["riscaldamento_acceso"] is True
+    assert oggi["data"] == "2027-01-15" and oggi["clima"]["stagione"] == "inverno"
 
     ritardo = [(x["pianta"]["nome"], x["tipo"]) for x in oggi["in_ritardo"]]
-    assert ritardo == [("Annaffiare", "annaffiatura")]
-    assert oggi["in_ritardo"][0]["giorni_ritardo"] == 4
-    assert [(x["pianta"]["nome"], x["tipo"]) for x in oggi["oggi"]] == [("Annaffiare", "controllo")]
+    assert sorted(ritardo) == [("Annaffiare", "annaffiatura"), ("Annaffiare", "controllo")]
+    assert all(x["giorni_ritardo"] == 4 for x in oggi["in_ritardo"])
+    assert oggi["oggi"] == []
     assert all(x["pianta"]["id"] != b["id"] for x in oggi["in_ritardo"] + oggi["oggi"] + oggi["prossimi"])
 
     # Fatto tutto: la pagina si svuota
@@ -139,6 +144,14 @@ def test_pagina_oggi(client_loggato):
         client_loggato.post(f"/api/piante/{a['id']}/attivita", json={"tipo": tipo})
     oggi = client_loggato.get("/api/oggi").json()
     assert oggi["in_ritardo"] == [] and oggi["oggi"] == []
+
+
+def test_clima_predefinito_neutro(client_loggato):
+    # Valori predefiniti dell'inverno (20 °C, 40 %): nessuna correzione
+    client_loggato.put("/api/casa", json={"temperatura_inverno": 20, "umidita_inverno": 40})
+    p = crea_pianta(client_loggato)
+    acqua = per_tipo(client_loggato.get(f"/api/piante/{p['id']}/cure").json())["annaffiatura"]["intervallo"]
+    assert acqua["giorni"] == 12 and acqua["correzioni"] == []
 
 
 def test_prossimi_giorni(client_loggato):

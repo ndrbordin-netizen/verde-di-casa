@@ -1,13 +1,13 @@
 # Verde di Casa
 
 Web app personale (PWA) per gestire le piante di casa con **cure adattate all'ambiente reale**:
-stanze, esposizione, riscaldamento, stagione e meteo. Si installa su iPhone e Android come
+stanze, esposizione, temperatura e umidità di casa, stagione e meteo. Si installa su iPhone e Android come
 un'app, ha un solo utente protetto da password e manda un promemoria alle 8:00 nei giorni
 in cui c'è qualcosa da fare.
 
 ## Cosa fa
 
-- **Casa e stanze**: città (per il meteo), periodo del riscaldamento e, per ogni stanza,
+- **Casa e stanze**: città (per il meteo), temperatura media e umidità di casa per ognuna delle 4 stagioni e, per ogni stanza,
   esposizione, distanza dalla finestra, termosifone vicino, umidità.
 - **Piante**: aggiunte da una foto (l'AI riconosce la specie e propone la scheda, che confermi
   o correggi) oppure a mano, da un catalogo di 30 specie comuni o da zero.
@@ -15,7 +15,7 @@ in cui c'è qualcosa da fare.
   concime, rinvaso, tossicità per gli animali, ciclo di vita ed eventi stagionali.
 - **Cure adattive**: annaffiatura, concimazione, controllo e rinvaso calcolati con regole
   scritte nel codice e testate, senza AI. Partono dalla scheda e si correggono per stagione,
-  riscaldamento, esposizione, termosifone, umidità, vaso e meteo dei giorni precedenti.
+  temperatura e umidità di casa, esposizione, termosifone, umidità, vaso e meteo dei giorni precedenti.
   Ogni correzione ha una spiegazione leggibile nell'app.
 - **Pagina Oggi**: cure in ritardo, di oggi e dei prossimi giorni, con il tasto *Fatto*
   (annullabile) e i ricontrolli dopo una diagnosi.
@@ -260,7 +260,7 @@ attivato una volta; l'elenco dei dispositivi iscritti è nella stessa sezione.
 
 ### 7. Prima configurazione
 
-1. **Casa**: città (per il meteo) e periodo del riscaldamento.
+1. **Casa**: città (per il meteo) e temperatura media e umidità di casa per stagione (l'app riconosce da sola la stagione in corso).
 2. **Stanze**: una per ogni ambiente con piante, con esposizione e termosifone.
 3. **Piante**: **+ Pianta** → da una foto (AI) oppure a mano, e scegli la stanza.
 

@@ -6,7 +6,8 @@
       <div class="intestazione-oggi">
         <p class="data-oggi" x-text="dataLunga(dati.data)"></p>
         <div class="riga">
-          <span class="etichetta attenzione" x-show="dati.riscaldamento_acceso">Riscaldamento acceso</span>
+          <span class="etichetta" x-show="dati.clima"
+                x-text="dati.clima && `${ICONE_STAGIONI[dati.clima.stagione]} ${STAGIONI[dati.clima.stagione]} · ${dati.clima.temperatura} °C · ${dati.clima.umidita} %`"></span>
           <span class="etichetta" x-show="!dati.meteo_disponibile">Meteo non disponibile</span>
         </div>
       </div>
@@ -89,7 +90,7 @@
       </div>
 
       <p class="testo-secondario piccolo" style="text-align: center">
-        Le date tengono conto di stagione, riscaldamento, stanza e meteo. Tocca una pianta per vedere perché.
+        Le date tengono conto di stagione, clima di casa, stanza e meteo. Tocca una pianta per vedere perché.
       </p>
     </div>
   </template>

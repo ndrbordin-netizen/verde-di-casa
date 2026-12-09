@@ -7,7 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.auth import richiede_login
-from app.cure.calendario import riscaldamento_acceso
+from app.cure.calendario import stagione
 from app.db import get_db
 from app.modelli import Casa, Stanza
 from app.schemi import CasaIn, CasaOut, StanzaIn, StanzaOut
@@ -21,21 +21,15 @@ def leggi_casa(db: Session) -> Casa:
     """Restituisce il profilo della casa, creandolo con i valori predefiniti se manca."""
     casa = db.get(Casa, 1)
     if casa is None:
-        casa = Casa(id=1, riscaldamento_inizio="10-15", riscaldamento_fine="04-15")
+        casa = Casa(id=1)
         db.add(casa)
         db.commit()
     return casa
 
 
 def _casa_out(casa: Casa, giorno: date) -> CasaOut:
-    return CasaOut(
-        citta=casa.citta,
-        latitudine=casa.latitudine,
-        longitudine=casa.longitudine,
-        riscaldamento_inizio=casa.riscaldamento_inizio,
-        riscaldamento_fine=casa.riscaldamento_fine,
-        riscaldamento_acceso_oggi=riscaldamento_acceso(giorno, casa.riscaldamento_inizio, casa.riscaldamento_fine),
-    )
+    dati = {campo: getattr(casa, campo) for campo in CasaIn.model_fields}
+    return CasaOut(**dati, stagione_attuale=stagione(giorno).value)
 
 
 # --- Casa ---

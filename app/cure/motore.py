@@ -1,7 +1,7 @@
 """Motore delle cure adattive.
 
 Prende gli intervalli "di base" della specie e li corregge in base alla casa reale:
-stagione, riscaldamento, esposizione e posizione della stanza, umidità, vaso e meteo.
+stagione, temperatura e umidità della casa, esposizione e posizione della stanza, vaso e meteo.
 
 Regole del modulo:
 - È PURO: niente database, niente rete, niente AI. Riceve dati, restituisce risultati.
@@ -40,9 +40,23 @@ class TipoAttivita(str, Enum):
 FATTORE_MINIMO = 0.5
 FATTORE_MASSIMO = 2.0
 
-# Riscaldamento acceso: l'aria calda e secca fa asciugare prima il terriccio
-FATTORE_RISCALDAMENTO = 0.85
-# ... e se la pianta è vicino al termosifone l'effetto è ancora più forte
+# Clima della casa nella stagione in corso (valori inseriti nella pagina Casa).
+# Temperatura media: più fa caldo, più in fretta asciuga il terriccio.
+SOGLIA_CASA_CALDA = 26.0      # da 26 °C in su
+SOGLIA_CASA_TIEPIDA = 23.0    # da 23 a 26 °C
+SOGLIA_CASA_FRESCA = 18.0     # sotto i 18 °C
+FATTORE_CASA_CALDA = 0.85
+FATTORE_CASA_TIEPIDA = 0.95
+FATTORE_CASA_FRESCA = 1.15
+# Umidità dell'aria: aria secca asciuga prima la terra, aria umida la tiene bagnata più a lungo
+SOGLIA_ARIA_SECCA = 40        # sotto il 40 %
+SOGLIA_ARIA_UMIDA = 60        # sopra il 60 %
+FATTORE_ARIA_SECCA = 0.85
+FATTORE_ARIA_UMIDA = 1.15
+# Le piante che amano l'umidità soffrono già sotto questa soglia (solo consiglio)
+SOGLIA_UMIDITA_PIANTE_TROPICALI = 50
+
+# Termosifone vicino alla pianta: conta in inverno, quando i termosifoni sono accesi
 FATTORE_TERMOSIFONE = 0.80
 
 # Esposizione della finestra: a sud entra più sole (e calore), a nord molto meno.
@@ -52,8 +66,8 @@ FATTORE_ESPOSIZIONE = {"S": 0.90, "O": 0.95, "E": 1.00, "N": 1.10}
 # Distanza dalla finestra: vicino al vetro più luce e calore, lontano meno
 FATTORE_DISTANZA = {"vicino": 0.95, "medio": 1.00, "lontano": 1.10}
 
-# Umidità percepita della stanza
-FATTORE_UMIDITA_STANZA = {"secca": 0.85, "normale": 1.00, "umida": 1.15}
+# Umidità della stanza rispetto al resto della casa (ritocco: il grosso lo fa il clima della casa)
+FATTORE_UMIDITA_STANZA = {"secca": 0.90, "normale": 1.00, "umida": 1.10}
 
 # Vaso: poca terra asciuga in fretta, tanta terra trattiene l'acqua più a lungo
 VASO_PICCOLO_CM = 12
@@ -61,8 +75,8 @@ VASO_GRANDE_CM = 30
 FATTORE_VASO_PICCOLO = 0.90
 FATTORE_VASO_GRANDE = 1.10
 
-# Meteo (solo a riscaldamento spento: d'inverno la temperatura in casa la decide
-# il riscaldamento, non il meteo). Media delle massime dei prossimi giorni.
+# Meteo (non in inverno: con i termosifoni accesi la temperatura in casa non dipende
+# da quella esterna). Media delle massime dei prossimi giorni.
 GIORNI_METEO = 3
 SOGLIA_CALDO_FORTE = 32.0
 SOGLIA_CALDO = 28.0
@@ -74,8 +88,8 @@ FATTORE_FRESCO = 1.10
 # Concime: in una stanza poco luminosa la pianta cresce piano e consuma meno nutrienti
 FATTORE_CONCIME_POCA_LUCE = 1.25
 
-# Controllo: aria secca e calda (termosifone acceso vicino) favorisce ragnetto rosso
-# e cocciniglia, quindi conviene controllare più spesso
+# Controllo: l'aria secca (casa secca o termosifone vicino in inverno) favorisce
+# ragnetto rosso e cocciniglia, quindi conviene controllare più spesso
 FATTORE_CONTROLLO_ARIA_SECCA = 0.75
 
 # Rinvaso: si fa in primavera (mesi di marzo, aprile, maggio)
@@ -128,7 +142,9 @@ class Contesto:
     """La situazione "di oggi" della casa."""
 
     giorno: date
-    riscaldamento_acceso: bool = False
+    # Clima della casa nella stagione in corso; None = non indicato (nessuna correzione)
+    temperatura_casa: float | None = None
+    umidita_casa: float | None = None
     previsioni: list[GiornoPrevisto] | None = None  # None = meteo non disponibile
 
 
@@ -191,8 +207,36 @@ def stanza_poco_luminosa(stanza: DatiStanza | None) -> bool:
     return stanza is not None and (stanza.esposizione == "N" or stanza.distanza_finestra == "lontano")
 
 
+def termosifoni_accesi(contesto: Contesto) -> bool:
+    """I termosifoni contano in inverno (dicembre-febbraio)."""
+    return stagione(contesto.giorno) is Stagione.INVERNO
+
+
 def aria_secca_da_termosifone(stanza: DatiStanza | None, contesto: Contesto) -> bool:
-    return stanza is not None and stanza.termosifone_vicino and contesto.riscaldamento_acceso
+    return stanza is not None and stanza.termosifone_vicino and termosifoni_accesi(contesto)
+
+
+def casa_secca(contesto: Contesto) -> bool:
+    return contesto.umidita_casa is not None and contesto.umidita_casa < SOGLIA_ARIA_SECCA
+
+
+def correzioni_clima(contesto: Contesto) -> list[Correzione]:
+    """Correzioni dovute a temperatura e umidità della casa nella stagione in corso."""
+    correzioni: list[Correzione] = []
+    t, u = contesto.temperatura_casa, contesto.umidita_casa
+    if t is not None:
+        if t >= SOGLIA_CASA_CALDA:
+            correzioni.append(Correzione(FATTORE_CASA_CALDA, f"casa calda ({t:.0f} °C): la terra asciuga in fretta"))
+        elif t >= SOGLIA_CASA_TIEPIDA:
+            correzioni.append(Correzione(FATTORE_CASA_TIEPIDA, f"casa tiepida ({t:.0f} °C)"))
+        elif t < SOGLIA_CASA_FRESCA:
+            correzioni.append(Correzione(FATTORE_CASA_FRESCA, f"casa fresca ({t:.0f} °C): la terra asciuga lentamente"))
+    if u is not None:
+        if u < SOGLIA_ARIA_SECCA:
+            correzioni.append(Correzione(FATTORE_ARIA_SECCA, f"aria secca in casa ({u:.0f} %)"))
+        elif u > SOGLIA_ARIA_UMIDA:
+            correzioni.append(Correzione(FATTORE_ARIA_UMIDA, f"aria umida in casa ({u:.0f} %): la terra resta bagnata più a lungo"))
+    return correzioni
 
 
 # ---------------------------------------------------------------------------
@@ -221,12 +265,11 @@ def intervallo_annaffiatura(
     base, nota = base_acqua(specie, contesto.giorno)
     correzioni: list[Correzione] = []
 
-    # Regola 1 - Riscaldamento acceso: aria più secca in tutta la casa
-    if contesto.riscaldamento_acceso:
-        correzioni.append(Correzione(FATTORE_RISCALDAMENTO, "riscaldamento acceso: l'aria secca asciuga prima la terra"))
-        # Regola 2 - Termosifone vicino (conta solo se il riscaldamento è acceso)
-        if stanza and stanza.termosifone_vicino:
-            correzioni.append(Correzione(FATTORE_TERMOSIFONE, "termosifone vicino: calore diretto sul vaso"))
+    # Regola 1 - Temperatura e umidità della casa nella stagione in corso
+    correzioni.extend(correzioni_clima(contesto))
+    # Regola 2 - Termosifone vicino (conta in inverno, quando è acceso)
+    if aria_secca_da_termosifone(stanza, contesto):
+        correzioni.append(Correzione(FATTORE_TERMOSIFONE, "termosifone vicino: calore diretto sul vaso"))
 
     if stanza:
         # Regola 3 - Esposizione della finestra
@@ -242,10 +285,10 @@ def intervallo_annaffiatura(
             testo = "vicino alla finestra" if stanza.distanza_finestra == "vicino" else "lontano dalla finestra"
             correzioni.append(Correzione(f, testo))
 
-        # Regola 5 - Umidità percepita della stanza
+        # Regola 5 - Umidità della stanza rispetto al resto della casa
         f = FATTORE_UMIDITA_STANZA.get(stanza.umidita, 1.0)
         if f != 1.0:
-            testo = "stanza con aria secca" if stanza.umidita == "secca" else "stanza umida: la terra resta bagnata più a lungo"
+            testo = "stanza più secca del resto della casa" if stanza.umidita == "secca" else "stanza più umida del resto della casa"
             correzioni.append(Correzione(f, testo))
 
     # Regola 6 - Dimensione del vaso
@@ -255,8 +298,8 @@ def intervallo_annaffiatura(
         elif vaso_cm >= VASO_GRANDE_CM:
             correzioni.append(Correzione(FATTORE_VASO_GRANDE, f"vaso grande ({vaso_cm} cm): tanta terra"))
 
-    # Regola 7 - Meteo dei prossimi giorni, solo a riscaldamento spento
-    if not contesto.riscaldamento_acceso:
+    # Regola 7 - Meteo dei prossimi giorni, tranne in inverno
+    if not termosifoni_accesi(contesto):
         media = _media_massime(contesto)
         if media is not None:
             if media >= SOGLIA_CALDO_FORTE:
@@ -319,10 +362,13 @@ def intervallo_concimazione(specie: DatiSpecie, stanza: DatiStanza | None, conte
 def intervallo_controllo(specie: DatiSpecie, stanza: DatiStanza | None, contesto: Contesto) -> Intervallo:
     base = specie.controllo_giorni
     correzioni: list[Correzione] = []
-    # Regola 1 - Aria calda e secca: più rischio di parassiti
+    # Regola 1 - Aria secca: più rischio di parassiti
     if aria_secca_da_termosifone(stanza, contesto):
         correzioni.append(Correzione(FATTORE_CONTROLLO_ARIA_SECCA,
                                      "termosifone acceso vicino: rischio di ragnetto rosso e cocciniglia"))
+    elif casa_secca(contesto):
+        correzioni.append(Correzione(FATTORE_CONTROLLO_ARIA_SECCA,
+                                     "aria secca in casa: rischio di ragnetto rosso e cocciniglia"))
     giorni, limitato = _combina(base, correzioni)
     return Intervallo(TipoAttivita.CONTROLLO, base, giorni, correzioni, "valore della specie", limitato=limitato)
 
@@ -394,8 +440,16 @@ def consigli(specie: DatiSpecie, stanza: DatiStanza | None, contesto: Contesto) 
         elenco.append("Il sole diretto attraverso il vetro può bruciare le foglie: filtra la luce con una tenda "
                       "o allontanala di un metro.")
 
+    # Freddo in casa per piante delicate
+    if (specie.temperatura_minima is not None and contesto.temperatura_casa is not None
+            and contesto.temperatura_casa < specie.temperatura_minima):
+        elenco.append(f"In casa ci sono circa {contesto.temperatura_casa:.0f} °C, ma questa pianta sopporta al minimo "
+                      f"{specie.temperatura_minima:.0f} °C: mettila nella stanza più calda.")
+
     # Umidità: specie che la vogliono alta in aria secca
-    if specie.umidita == "alta" and (stanza.umidita == "secca" or aria_secca_da_termosifone(stanza, contesto)):
+    umidita_bassa = (contesto.umidita_casa is not None and contesto.umidita_casa < SOGLIA_UMIDITA_PIANTE_TROPICALI)
+    if specie.umidita == "alta" and (stanza.umidita == "secca" or umidita_bassa
+                                     or aria_secca_da_termosifone(stanza, contesto)):
         elenco.append("Ha bisogno di aria umida: metti il vaso su un sottovaso con argilla espansa bagnata "
                       "o raggruppala con altre piante.")
 

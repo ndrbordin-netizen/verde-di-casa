@@ -2,7 +2,7 @@
 
 export const ESPOSIZIONI = { N: "Nord", S: "Sud", E: "Est", O: "Ovest" };
 export const DISTANZE = { vicino: "Vicino alla finestra", medio: "A media distanza", lontano: "Lontano dalla finestra" };
-export const UMIDITA = { secca: "Aria secca", normale: "Umidità normale", umida: "Aria umida" };
+export const UMIDITA = { secca: "Più secca del resto della casa", normale: "Come il resto della casa", umida: "Più umida del resto della casa" };
 
 const GIORNI = ["dom", "lun", "mar", "mer", "gio", "ven", "sab"];
 const MESI = ["gen", "feb", "mar", "apr", "mag", "giu", "lug", "ago", "set", "ott", "nov", "dic"];
@@ -39,12 +39,6 @@ export function dataLunga(iso) {
 }
 
 // "10-15" → "15 ottobre"
-export function meseGiorno(testo) {
-  if (!testo) return "";
-  const [m, g] = testo.split("-").map(Number);
-  return `${g} ${MESI_LUNGHI[m - 1]}`;
-}
-
 // Giorni tra oggi e una data ISO (negativo = nel passato)
 export function giorniDaOggi(iso) {
   const oggi = daIso(oggiIso());
@@ -69,6 +63,7 @@ export const LUCE = {
 };
 export const UMIDITA_SPECIE = { bassa: "Bassa", media: "Media", alta: "Alta" };
 export const STAGIONI = { primavera: "Primavera", estate: "Estate", autunno: "Autunno", inverno: "Inverno" };
+export const ICONE_STAGIONI = { primavera: "🌱", estate: "☀️", autunno: "🍂", inverno: "❄️" };
 
 // URL di una foto protetta; mini = miniatura per elenchi e griglie
 export function fotoUrl(nome, mini = false) {

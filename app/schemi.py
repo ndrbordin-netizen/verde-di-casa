@@ -5,8 +5,6 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from app.cure.calendario import leggi_mese_giorno
-
 # Valori ammessi per i campi a scelta
 Esposizione = Literal["N", "S", "E", "O"]
 Distanza = Literal["vicino", "medio", "lontano"]
@@ -23,18 +21,19 @@ class CasaIn(Schema):
     citta: str | None = Field(default=None, max_length=120)
     latitudine: float | None = Field(default=None, ge=-90, le=90)
     longitudine: float | None = Field(default=None, ge=-180, le=180)
-    riscaldamento_inizio: str = "10-15"
-    riscaldamento_fine: str = "04-15"
-
-    @field_validator("riscaldamento_inizio", "riscaldamento_fine")
-    @classmethod
-    def controlla_data(cls, valore: str) -> str:
-        mese, giorno = leggi_mese_giorno(valore)  # solleva ValueError se non valida
-        return f"{mese:02d}-{giorno:02d}"
+    # Clima della casa per stagione: temperatura media (°C) e umidità relativa (%)
+    temperatura_inverno: float = Field(default=20.0, ge=0, le=40)
+    umidita_inverno: int = Field(default=40, ge=5, le=100)
+    temperatura_primavera: float = Field(default=21.0, ge=0, le=40)
+    umidita_primavera: int = Field(default=50, ge=5, le=100)
+    temperatura_estate: float = Field(default=26.0, ge=0, le=40)
+    umidita_estate: int = Field(default=55, ge=5, le=100)
+    temperatura_autunno: float = Field(default=20.0, ge=0, le=40)
+    umidita_autunno: int = Field(default=50, ge=5, le=100)
 
 
 class CasaOut(CasaIn):
-    riscaldamento_acceso_oggi: bool = False
+    stagione_attuale: str  # inverno | primavera | estate | autunno
 
 
 # --- Stanze ---

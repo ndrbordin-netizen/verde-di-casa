@@ -1,10 +1,12 @@
 // Pagina "Oggi": attività in ritardo, di oggi e dei prossimi giorni, con il tasto "Fatto".
 
 import { api } from "../api.js";
-import { TIPI, dataBreve, dataLunga, fotoUrl, quando } from "../utili.js";
+import { ICONE_STAGIONI, STAGIONI, TIPI, dataBreve, dataLunga, fotoUrl, quando } from "../utili.js";
 
 export function paginaOggi() {
   return {
+    STAGIONI,
+    ICONE_STAGIONI,
     TIPI, fotoUrl, dataLunga, dataBreve, quando,
     caricamento: true,
     dati: null,

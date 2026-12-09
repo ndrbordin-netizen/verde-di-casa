@@ -26,10 +26,20 @@ class Casa(Base):
     citta: Mapped[str | None] = mapped_column(String(120))
     latitudine: Mapped[float | None] = mapped_column(Float)
     longitudine: Mapped[float | None] = mapped_column(Float)
-    # Periodo di riscaldamento acceso, nel formato "MM-GG" (vale ogni anno)
-    riscaldamento_inizio: Mapped[str] = mapped_column(String(5), default="10-15")
-    riscaldamento_fine: Mapped[str] = mapped_column(String(5), default="04-15")
+    # Clima della casa per stagione: temperatura media (°C) e umidità relativa (%)
+    temperatura_inverno: Mapped[float] = mapped_column(Float, default=20.0)
+    umidita_inverno: Mapped[int] = mapped_column(Integer, default=40)
+    temperatura_primavera: Mapped[float] = mapped_column(Float, default=21.0)
+    umidita_primavera: Mapped[int] = mapped_column(Integer, default=50)
+    temperatura_estate: Mapped[float] = mapped_column(Float, default=26.0)
+    umidita_estate: Mapped[int] = mapped_column(Integer, default=55)
+    temperatura_autunno: Mapped[float] = mapped_column(Float, default=20.0)
+    umidita_autunno: Mapped[int] = mapped_column(Integer, default=50)
     aggiornata_il: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=adesso_utc, onupdate=adesso_utc)
+
+    def clima(self, stagione: str) -> tuple[float, int]:
+        """(temperatura, umidità) della casa nella stagione indicata ("inverno", "estate"...)."""
+        return getattr(self, f"temperatura_{stagione}"), getattr(self, f"umidita_{stagione}")
 
 
 class Stanza(Base):

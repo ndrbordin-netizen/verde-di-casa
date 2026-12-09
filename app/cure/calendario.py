@@ -1,6 +1,6 @@
-"""Stagioni e periodo di riscaldamento: funzioni pure, senza database.
+"""Stagioni: funzioni pure, senza database.
 
-Usate dal motore delle cure e dalle API (per mostrare "riscaldamento acceso").
+Usate dal motore delle cure e dalle API (per mostrare la stagione in corso e il clima di casa).
 """
 
 from datetime import date
@@ -31,27 +31,11 @@ def stagione(giorno: date) -> Stagione:
     return Stagione.INVERNO
 
 
-def leggi_mese_giorno(testo: str) -> tuple[int, int]:
-    """Converte "MM-GG" in (mese, giorno), con controllo di validità."""
-    try:
-        mese_str, giorno_str = testo.split("-")
-        mese, giorno = int(mese_str), int(giorno_str)
-        date(2024, mese, giorno)  # 2024 è bisestile: accetta anche il 29 febbraio
-    except (ValueError, AttributeError) as errore:
-        raise ValueError(f"Data non valida: {testo!r} (formato atteso MM-GG)") from errore
-    return mese, giorno
-
-
-def riscaldamento_acceso(giorno: date, inizio: str = "10-15", fine: str = "04-15") -> bool:
-    """True se `giorno` cade nel periodo di riscaldamento (estremi inclusi).
-
-    Il periodo di solito scavalca il capodanno (es. 15 ottobre - 15 aprile): in quel caso
-    è acceso se il giorno è dopo l'inizio OPPURE prima della fine.
-    """
-    attuale = (giorno.month, giorno.day)
-    da = leggi_mese_giorno(inizio)
-    a = leggi_mese_giorno(fine)
-    if da <= a:
-        # Periodo dentro lo stesso anno solare (es. "01-10" → "03-31")
-        return da <= attuale <= a
-    return attuale >= da or attuale <= a
+# Clima tipico di una casa italiana, usato finché la persona non inserisce i suoi valori:
+# (temperatura media in °C, umidità relativa in %)
+CLIMA_PREDEFINITO: dict[Stagione, tuple[float, int]] = {
+    Stagione.INVERNO: (20.0, 40),
+    Stagione.PRIMAVERA: (21.0, 50),
+    Stagione.ESTATE: (26.0, 55),
+    Stagione.AUTUNNO: (20.0, 50),
+}

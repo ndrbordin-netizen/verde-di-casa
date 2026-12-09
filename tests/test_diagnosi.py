@@ -86,7 +86,7 @@ def test_contesto_contiene_le_informazioni_utili(client_loggato, pianta):
     assert "Calathea" in testo
     assert "esposta a nord" in testo
     assert "Termosifone vicino: sì" in testo
-    assert "Riscaldamento: acceso" in testo
+    assert "Clima in casa" in testo
     assert "Vaso: 14 cm" in testo
     assert "07/12/2026, 05/12/2026 (l'ultima 1 giorni fa)" in testo
     assert "Intervallo di annaffiatura calcolato" in testo

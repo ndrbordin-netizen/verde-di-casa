@@ -1,7 +1,11 @@
-// Pagina "La mia casa": posizione per il meteo, periodo di riscaldamento, stanze, previsioni.
+// Pagina "La mia casa": posizione per il meteo, clima di casa per stagione, stanze, previsioni.
 
 import { api } from "../api.js";
-import { DISTANZE, ESPOSIZIONI, UMIDITA, dataBreve, meseGiorno } from "../utili.js";
+import { DISTANZE, ESPOSIZIONI, ICONE_STAGIONI, STAGIONI, UMIDITA, dataBreve } from "../utili.js";
+
+// Ordine delle stagioni nelle schede del clima
+const ORDINE_STAGIONI = ["inverno", "primavera", "estate", "autunno"];
+const CAMPI_CLIMA = ORDINE_STAGIONI.flatMap((s) => [`temperatura_${s}`, `umidita_${s}`]);
 
 const STANZA_VUOTA = () => ({
   id: null,
@@ -19,7 +23,9 @@ export function paginaCasa() {
     DISTANZE,
     UMIDITA,
     dataBreve,
-    meseGiorno,
+    STAGIONI,
+    ICONE_STAGIONI,
+    ORDINE_STAGIONI,
 
     caricamento: true,
     casa: null,
@@ -32,9 +38,8 @@ export function paginaCasa() {
     ricercaInCorso: false,
     mostraCoordinate: false,
 
-    // Riscaldamento (campi data dei moduli, anno fittizio)
-    inizioRisc: "",
-    fineRisc: "",
+    // Copia modificabile del clima per stagione
+    clima: {},
 
     // Modulo stanza (null = chiuso)
     stanzaInModifica: null,
@@ -44,8 +49,7 @@ export function paginaCasa() {
         const [casa, stanze] = await Promise.all([api.get("/api/casa"), api.get("/api/stanze")]);
         this.casa = casa;
         this.stanze = stanze;
-        this.inizioRisc = "2000-" + casa.riscaldamento_inizio;
-        this.fineRisc = "2000-" + casa.riscaldamento_fine;
+        this.copiaClima();
       } catch (e) {
         this.$store.avviso.errore(e);
       } finally {
@@ -109,12 +113,30 @@ export function paginaCasa() {
       this.caricaMeteo();
     },
 
-    // --- Riscaldamento ---
-    async salvaRiscaldamento() {
-      if (!this.inizioRisc || !this.fineRisc) return;
-      this.casa.riscaldamento_inizio = this.inizioRisc.slice(5);
-      this.casa.riscaldamento_fine = this.fineRisc.slice(5);
-      await this.salvaCasa("Periodo di riscaldamento salvato");
+    // --- Clima per stagione ---
+    copiaClima() {
+      this.clima = Object.fromEntries(CAMPI_CLIMA.map((c) => [c, this.casa[c]]));
+    },
+
+    climaValido() {
+      return ORDINE_STAGIONI.every((s) => {
+        const t = Number(this.clima[`temperatura_${s}`]);
+        const u = Number(this.clima[`umidita_${s}`]);
+        return this.clima[`temperatura_${s}`] !== "" && this.clima[`umidita_${s}`] !== ""
+          && t >= 0 && t <= 40 && u >= 5 && u <= 100;
+      });
+    },
+
+    async salvaClima() {
+      if (!this.climaValido()) {
+        this.$store.avviso.mostra("Controlla i valori: temperatura tra 0 e 40 °C, umidità tra 5 e 100 %", "errore");
+        return;
+      }
+      for (const c of CAMPI_CLIMA) {
+        this.casa[c] = c.startsWith("umidita_") ? Math.round(Number(this.clima[c])) : Number(this.clima[c]);
+      }
+      await this.salvaCasa("Clima di casa salvato");
+      this.copiaClima();
     },
 
     async salvaCasa(messaggio) {
@@ -123,8 +145,7 @@ export function paginaCasa() {
           citta: this.casa.citta || null,
           latitudine: this.casa.latitudine === "" ? null : this.casa.latitudine,
           longitudine: this.casa.longitudine === "" ? null : this.casa.longitudine,
-          riscaldamento_inizio: this.casa.riscaldamento_inizio,
-          riscaldamento_fine: this.casa.riscaldamento_fine,
+          ...Object.fromEntries(CAMPI_CLIMA.map((c) => [c, this.casa[c]])),
         };
         this.casa = await api.put("/api/casa", dati);
         this.$store.avviso.mostra(messaggio, "successo");
@@ -178,7 +199,7 @@ export function paginaCasa() {
     descriviStanza(s) {
       const parti = [`Esposta a ${ESPOSIZIONI[s.esposizione]}`, DISTANZE[s.distanza_finestra].toLowerCase()];
       if (s.termosifone_vicino) parti.push("termosifone vicino");
-      parti.push(UMIDITA[s.umidita].toLowerCase());
+      if (s.umidita !== "normale") parti.push(UMIDITA[s.umidita].toLowerCase());
       return parti.join(" · ");
     },
   };

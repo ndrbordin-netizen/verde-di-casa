@@ -74,30 +74,41 @@
         </template>
       </div>
 
-      <!-- Riscaldamento -->
+      <!-- Clima di casa per stagione -->
       <div class="scheda">
         <div class="riga-spaziata">
-          <h2>Riscaldamento</h2>
-          <span class="etichetta" :class="casa.riscaldamento_acceso_oggi ? 'attenzione' : ''"
-                x-text="casa.riscaldamento_acceso_oggi ? 'Acceso oggi' : 'Spento oggi'"></span>
+          <h2>Clima in casa</h2>
+          <span class="etichetta" x-text="'Adesso: ' + STAGIONI[casa.stagione_attuale]"></span>
         </div>
         <p class="testo-secondario">
-          Acceso dal <span x-text="meseGiorno(casa.riscaldamento_inizio)"></span>
-          al <span x-text="meseGiorno(casa.riscaldamento_fine)"></span>. L'aria calda e secca fa asciugare prima la terra.
+          Temperatura media e umidità della casa in ogni stagione. Le cure usano i valori della
+          stagione in corso, che l'app riconosce dalla data.
         </p>
-        <form @submit.prevent="salvaRiscaldamento">
-          <div class="campi-affiancati">
-            <div>
-              <label for="risc-da">Si accende il</label>
-              <input id="risc-da" type="date" x-model="inizioRisc" min="2000-01-01" max="2000-12-31">
-            </div>
-            <div>
-              <label for="risc-a">Si spegne il</label>
-              <input id="risc-a" type="date" x-model="fineRisc" min="2000-01-01" max="2000-12-31">
-            </div>
+        <form @submit.prevent="salvaClima">
+          <div class="griglia-clima">
+            <template x-for="s in ORDINE_STAGIONI" :key="s">
+              <div class="stagione-clima" :class="s === casa.stagione_attuale && 'attuale'">
+                <strong x-text="ICONE_STAGIONI[s] + ' ' + STAGIONI[s]"></strong>
+                <label :for="'t-' + s">Temperatura</label>
+                <div class="campo-unita">
+                  <input :id="'t-' + s" type="number" inputmode="decimal" min="0" max="40" step="0.5"
+                         x-model="clima['temperatura_' + s]">
+                  <span>°C</span>
+                </div>
+                <label :for="'u-' + s">Umidità</label>
+                <div class="campo-unita">
+                  <input :id="'u-' + s" type="number" inputmode="numeric" min="5" max="100" step="1"
+                         x-model="clima['umidita_' + s]">
+                  <span>%</span>
+                </div>
+              </div>
+            </template>
           </div>
-          <p class="testo-secondario piccolo">Conta solo giorno e mese: il periodo vale per tutti gli anni.</p>
-          <button class="bottone" type="submit">Salva periodo</button>
+          <p class="testo-secondario piccolo">
+            Un termoigrometro da pochi euro ti dà i valori reali. Come riferimento: sotto il 40 % l'aria è secca,
+            sopra il 60 % è umida.
+          </p>
+          <button class="bottone" type="submit">Salva clima</button>
         </form>
       </div>
 
@@ -148,7 +159,7 @@
               </template>
             </select>
 
-            <label for="st-umid">Umidità percepita</label>
+            <label for="st-umid">Umidità rispetto al resto della casa</label>
             <select id="st-umid" x-model="stanzaInModifica.umidita">
               <template x-for="(nome, valore) in UMIDITA" :key="valore">
                 <option :value="valore" x-text="nome" :selected="stanzaInModifica.umidita === valore"></option>

@@ -106,7 +106,9 @@ def testo_contesto(db: Session, pianta: Pianta, oggi: date) -> str:
         righe.append("- Stanza non indicata")
 
     ctx = pianificatore.contesto(db, oggi)  # usa la cache del meteo
-    righe.append(f"- Riscaldamento: {'acceso' if ctx.riscaldamento_acceso else 'spento'}")
+    if ctx.temperatura_casa is not None:
+        righe.append(f"- Clima in casa in questa stagione: circa {ctx.temperatura_casa:.0f} °C, "
+                     f"umidità {ctx.umidita_casa:.0f} %")
     if ctx.previsioni:
         temp = [f"{_data(g.data)[:5]} {g.t_min:.0f}-{g.t_max:.0f} °C" for g in ctx.previsioni[:3]
                 if g.t_min is not None and g.t_max is not None]
