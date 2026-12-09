@@ -4,7 +4,7 @@
 // Passo 2: dati della pianta e foto (la foto usata per riconoscerla viene riproposta).
 
 import { api } from "../api.js";
-import { LUCE, STAGIONI, UMIDITA_SPECIE, rimanda } from "../utili.js";
+import { DISTANZE, LUCE, SCHERMATURE, STAGIONI, UMIDITA_SPECIE, rimanda } from "../utili.js";
 
 const PIANTA_VUOTA = () => ({
   nome: "",
@@ -15,12 +15,16 @@ const PIANTA_VUOTA = () => ({
   terriccio: "",
   note: "",
   attiva: true,
+  distanza_finestra: "",   // "" = come la stanza
+  schermatura: "nessuna",
 });
 
 export function paginaPiantaModulo() {
   return {
     LUCE,
     UMIDITA_SPECIE,
+    DISTANZE,
+    SCHERMATURE,
     idPianta: null,
     passo: "specie", // specie | manuale | ai-attesa | proposta | dati
     caricamento: true,
@@ -61,6 +65,7 @@ export function paginaPiantaModulo() {
             nome: p.nome, specie_id: p.specie.id, stanza_id: p.stanza ? p.stanza.id : null,
             data_acquisto: p.data_acquisto || "", vaso_cm: p.vaso_cm ?? "", terriccio: p.terriccio || "",
             note: p.note || "", attiva: p.attiva,
+            distanza_finestra: p.distanza_finestra || "", schermatura: p.schermatura || "nessuna",
           };
           this.specieScelta = p.specie;
           this.passo = "dati";
@@ -202,6 +207,12 @@ export function paginaPiantaModulo() {
       if (file) this.impostaFoto(file);
     },
 
+    // Distanza tipica delle piante nella stanza scelta, per l'opzione "come la stanza"
+    distanzaStanza() {
+      const s = this.stanze.find((x) => x.id == this.pianta.stanza_id);
+      return s ? DISTANZE[s.distanza_finestra].toLowerCase() : "";
+    },
+
     impostaFoto(file) {
       this.fileFoto = file;
       if (this.anteprimaFoto) URL.revokeObjectURL(this.anteprimaFoto);
@@ -220,6 +231,8 @@ export function paginaPiantaModulo() {
         terriccio: p.terriccio || null,
         note: p.note || null,
         attiva: p.attiva,
+        distanza_finestra: p.distanza_finestra || null,
+        schermatura: p.schermatura,
       };
       try {
         const salvata = this.idPianta

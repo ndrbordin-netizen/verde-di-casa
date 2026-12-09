@@ -218,13 +218,35 @@
         Nessuna stanza: aggiungile da <a href="#/casa">Casa</a> per avere cure su misura.
       </p>
 
+      <template x-if="pianta.stanza_id">
+        <div class="campi-affiancati">
+          <div>
+            <label for="p-distanza">Distanza dalla finestra</label>
+            <select id="p-distanza" x-model="pianta.distanza_finestra">
+              <option value="" x-text="'Come la stanza (' + distanzaStanza() + ')'"></option>
+              <template x-for="(nome, chiave) in DISTANZE" :key="chiave">
+                <option :value="chiave" x-text="nome" :selected="pianta.distanza_finestra === chiave"></option>
+              </template>
+            </select>
+          </div>
+          <div>
+            <label for="p-schermo">Davanti alla finestra</label>
+            <select id="p-schermo" x-model="pianta.schermatura">
+              <template x-for="(nome, chiave) in SCHERMATURE" :key="chiave">
+                <option :value="chiave" x-text="nome" :selected="pianta.schermatura === chiave"></option>
+              </template>
+            </select>
+          </div>
+        </div>
+      </template>
+
       <div class="campi-affiancati">
         <div>
           <label for="p-data">Acquistata il</label>
           <input id="p-data" type="date" x-model="pianta.data_acquisto">
         </div>
         <div>
-          <label for="p-vaso">Vaso (cm di diametro)</label>
+          <label for="p-vaso">Vaso (cm di diametro, in alto)</label>
           <input id="p-vaso" type="number" min="1" max="300" x-model="pianta.vaso_cm" inputmode="numeric">
         </div>
       </div>

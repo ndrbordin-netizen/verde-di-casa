@@ -151,6 +151,13 @@ class Pianta(Base):
     vaso_cm: Mapped[int | None] = mapped_column(Integer)  # diametro del vaso
     terriccio: Mapped[str | None] = mapped_column(String(120))
     note: Mapped[str | None] = mapped_column(Text)
+    # Posizione della pianta: distanza dalla finestra (None = quella tipica della stanza)
+    # e cosa c'è davanti alla finestra (nessuna | tenda | ostacolo). Servono a stimare la luce.
+    distanza_finestra: Mapped[str | None] = mapped_column(String(10))
+    schermatura: Mapped[str] = mapped_column(String(10), default="nessuna", server_default="nessuna")
+    # Ultima misura della luce con una foto (lux sul foglio bianco) e giorno della misura
+    lux_misurati: Mapped[int | None] = mapped_column(Integer)
+    luce_misurata_il: Mapped[date | None] = mapped_column(Date)
     # Nome del file della foto principale nella cartella foto (vedi app/servizi/foto.py)
     foto: Mapped[str | None] = mapped_column(String(80))
     # False = non più in casa (morta, regalata): resta nello storico ma senza promemoria

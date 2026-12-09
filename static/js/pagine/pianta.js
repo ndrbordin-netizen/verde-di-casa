@@ -3,14 +3,17 @@
 
 import { api } from "../api.js";
 import { STATI_SALUTE } from "./diagnosi.js";
+
+// Livelli di luce dal più scuro al più luminoso (come in app/cure/luce.py)
+const LIVELLI_LUCE = ["bassa", "media", "intensa", "diretta"];
 import {
-  DISTANZE, ESPOSIZIONI, LUCE, STAGIONI, TIPI, UMIDITA_SPECIE,
+  DISTANZE, ESPOSIZIONI, LUCE, SCHERMATURE, STAGIONI, TIPI, UMIDITA_SPECIE,
   dataBreve, dataLunga, fotoUrl, oggiIso, quando, testoTossicita,
 } from "../utili.js";
 
 export function paginaPianta() {
   return {
-    STATI_SALUTE, LUCE, UMIDITA_SPECIE, STAGIONI, ESPOSIZIONI, DISTANZE, TIPI,
+    STATI_SALUTE, LUCE, UMIDITA_SPECIE, STAGIONI, ESPOSIZIONI, DISTANZE, SCHERMATURE, TIPI, LIVELLI_LUCE,
     fotoUrl, dataLunga, dataBreve, quando, testoTossicita, oggiIso,
     caricamento: true,
     pianta: null,
@@ -23,6 +26,10 @@ export function paginaPianta() {
     aperto: null,        // tipo di attività di cui mostrare il "perché"
     altroGiorno: null,   // tipo di attività per cui scegliere una data diversa da oggi
     dataScelta: "",
+    apertoMetodo: false,      // come annaffiare
+    misuraInCorso: false,
+    istruzioniLuce: false,
+    avvisiLuce: [],           // avvisi dell'ultima misura (ora, foto troppo scura...)
 
     async init() {
       const id = Number(this.$store.percorso.parametri[0]);
@@ -123,7 +130,7 @@ export function paginaPianta() {
         this.pianta = await api.put(`/api/piante/${p.id}`, {
           nome: p.nome, specie_id: p.specie.id, stanza_id: p.stanza ? p.stanza.id : null,
           data_acquisto: p.data_acquisto, vaso_cm: p.vaso_cm, terriccio: p.terriccio, note: p.note,
-          attiva: nuovo,
+          attiva: nuovo, distanza_finestra: p.distanza_finestra, schermatura: p.schermatura,
         });
       } catch (e) {
         this.$store.avviso.errore(e);
@@ -136,6 +143,51 @@ export function paginaPianta() {
         await api.delete(`/api/piante/${this.pianta.id}`);
         this.$store.avviso.mostra("Pianta eliminata");
         location.hash = "#/piante";
+      } catch (e) {
+        this.$store.avviso.errore(e);
+      }
+    },
+
+    // Distanza dalla finestra della pianta (sua o della stanza)
+    testoPosizione() {
+      const p = this.pianta;
+      if (!p.stanza) return "";
+      const distanza = DISTANZE[p.distanza_finestra || p.stanza.distanza_finestra];
+      const schermo = p.schermatura && p.schermatura !== "nessuna" ? " · " + SCHERMATURE[p.schermatura].toLowerCase() + " davanti" : "";
+      return distanza + schermo;
+    },
+
+    // Posizione (0-3) di un livello di luce sulla barra
+    indiceLuce(livello) {
+      return LIVELLI_LUCE.indexOf(livello);
+    },
+
+    async misuraLuce(evento) {
+      const file = evento.target.files[0];
+      if (!file) return;
+      this.misuraInCorso = true;
+      const modulo = new FormData();
+      modulo.append("file", file);
+      try {
+        const risultato = await api.post(`/api/piante/${this.pianta.id}/luce`, modulo);
+        this.avvisiLuce = risultato.avvisi || [];
+        this.istruzioniLuce = false;
+        this.$store.avviso.mostra(`Luce misurata: circa ${risultato.lux.toLocaleString("it-IT")} lux`, "successo");
+        await this.caricaCure();
+      } catch (e) {
+        this.$store.avviso.errore(e);
+      } finally {
+        this.misuraInCorso = false;
+        evento.target.value = "";
+      }
+    },
+
+    async cancellaMisura() {
+      if (!confirm("Cancellare la misura e tornare alla stima dalla posizione?")) return;
+      try {
+        await api.delete(`/api/piante/${this.pianta.id}/luce`);
+        this.avvisiLuce = [];
+        await this.caricaCure();
       } catch (e) {
         this.$store.avviso.errore(e);
       }

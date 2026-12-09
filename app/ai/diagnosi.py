@@ -22,6 +22,7 @@ from app.ai import prompt
 from app.ai.client import blocco_immagine, chiama_strutturato, errore
 from app.cure import pianificatore
 from app.cure.calendario import stagione
+from app.cure.luce import NOMI_LIVELLI, SCHERMATURE
 from app.cure.motore import TipoAttivita
 from app.modelli import Attivita, Diagnosi, Pianta
 from app.servizi import foto as servizio_foto
@@ -99,7 +100,10 @@ def testo_contesto(db: Session, pianta: Pianta, oggi: date) -> str:
     st = pianta.stanza
     if st:
         righe.append(f"- Stanza: {st.nome}, finestra esposta a {NOMI_ESPOSIZIONE.get(st.esposizione, st.esposizione)}")
-        righe.append(f"- Pianta {NOMI_DISTANZA.get(st.distanza_finestra, st.distanza_finestra)}")
+        distanza = pianificatore.distanza_pianta(pianta)
+        righe.append(f"- Pianta {NOMI_DISTANZA.get(distanza, distanza)}")
+        if pianta.schermatura and pianta.schermatura != "nessuna":
+            righe.append(f"- Davanti alla finestra: {SCHERMATURE[pianta.schermatura]}")
         righe.append(f"- Termosifone vicino: {'sì' if st.termosifone_vicino else 'no'}")
         righe.append(f"- Umidità percepita nella stanza: {st.umidita}")
     else:
@@ -117,9 +121,15 @@ def testo_contesto(db: Session, pianta: Pianta, oggi: date) -> str:
 
     righe += ["", "CURE REGISTRATE NELL'APP"]
     cure = pianificatore.cure_pianta(db, pianta, ctx)
+    if cure.luce and cure.luce.ricevuta:
+        origine = f"misurata con una foto: circa {cure.luce.lux} lux" if cure.luce.origine == "misura" else "stimata dalla posizione"
+        righe.append(f"- Luce nel punto della pianta: {NOMI_LIVELLI[cure.luce.ricevuta]} ({origine}); "
+                     f"la specie vuole {NOMI_LIVELLI[cure.luce.voluta]}")
     for sc in cure.scadenze:
         if sc.tipo == TipoAttivita.ANNAFFIATURA and sc.intervallo:
             righe.append(f"- Intervallo di annaffiatura calcolato per questa casa oggi: ogni {sc.intervallo.giorni} giorni")
+            if sc.quantita:
+                righe.append(f"- Quantità d'acqua suggerita dall'app: {sc.quantita.testo}")
     annaffiature = db.scalars(
         select(Attivita.data).where(Attivita.pianta_id == pianta.id, Attivita.tipo == TipoAttivita.ANNAFFIATURA.value)
         .order_by(Attivita.data.desc()).limit(6)

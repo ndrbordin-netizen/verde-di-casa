@@ -45,6 +45,7 @@
                     <span x-show="voce.pianta.stanza" x-text="'· ' + voce.pianta.stanza"></span>
                     <span x-show="voce.intervallo" x-text="voce.intervallo ? '· ogni ' + voce.intervallo.giorni + ' giorni' : ''"></span>
                   </div>
+                  <div class="piccolo" x-show="voce.quantita" x-text="voce.quantita ? '💧 ' + voce.quantita.testo : ''"></div>
                 </div>
                 <template x-if="!fatti[chiave(voce)]">
                   <button class="bottone primario" @click="fatto(voce)" :disabled="!!inCorso[chiave(voce)]">Fatto</button>

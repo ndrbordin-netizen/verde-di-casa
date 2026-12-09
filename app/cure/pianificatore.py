@@ -17,8 +17,9 @@ from datetime import date, timedelta, timezone
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.cure import motore
-from app.cure.calendario import CLIMA_PREDEFINITO, stagione
+from app.cure import luce, motore
+from app.cure.acqua import QuantitaAcqua, quantita_acqua
+from app.cure.calendario import CLIMA_PREDEFINITO, Stagione, stagione
 from app.cure.motore import Contesto, DatiSpecie, DatiStanza, GiornoPrevisto, Intervallo, TipoAttivita
 from app.modelli import Attivita, Casa, Diagnosi, Pianta
 from app.servizi import meteo
@@ -34,12 +35,14 @@ class Scadenza:
     intervallo: Intervallo | None     # None per il rinvaso (si calcola a mesi)
     stato: str                        # in_ritardo | oggi | prossima | sospesa
     giorni_ritardo: int = 0
+    quantita: QuantitaAcqua | None = None   # solo annaffiatura: quanta acqua dare
 
 
 @dataclass
 class CurePianta:
     scadenze: list[Scadenza]
     consigli: list[str] = field(default_factory=list)
+    luce: luce.ValutazioneLuce | None = None
 
 
 ORDINE_TIPI = [TipoAttivita.ANNAFFIATURA, TipoAttivita.CONCIMAZIONE, TipoAttivita.CONTROLLO, TipoAttivita.RINVASO]
@@ -57,12 +60,32 @@ def dati_specie(pianta: Pianta) -> DatiSpecie:
     )
 
 
-def dati_stanza(pianta: Pianta) -> DatiStanza | None:
+def distanza_pianta(pianta: Pianta) -> str | None:
+    """Distanza della pianta dalla finestra: la sua, se indicata, altrimenti quella della stanza."""
+    if pianta.distanza_finestra:
+        return pianta.distanza_finestra
+    return pianta.stanza.distanza_finestra if pianta.stanza else None
+
+
+def valuta_luce(pianta: Pianta, giorno: date) -> luce.ValutazioneLuce:
+    st = pianta.stanza
+    return luce.valuta(
+        voluta=pianta.specie.luce,
+        esposizione=st.esposizione if st else None,
+        distanza=distanza_pianta(pianta),
+        schermatura=pianta.schermatura or "nessuna",
+        lux_misurati=pianta.lux_misurati,
+        sole_forte=stagione(giorno) in (Stagione.PRIMAVERA, Stagione.ESTATE),
+    )
+
+
+def dati_stanza(pianta: Pianta, livello_luce: str | None = None) -> DatiStanza | None:
+    """Dati della stanza visti dal punto della pianta (distanza dalla finestra e luce)."""
     st = pianta.stanza
     if st is None:
         return None
-    return DatiStanza(esposizione=st.esposizione, distanza_finestra=st.distanza_finestra,
-                      termosifone_vicino=st.termosifone_vicino, umidita=st.umidita)
+    return DatiStanza(esposizione=st.esposizione, distanza_finestra=distanza_pianta(pianta),
+                      termosifone_vicino=st.termosifone_vicino, umidita=st.umidita, luce=livello_luce)
 
 
 def contesto(db: Session, giorno: date, con_meteo: bool = True) -> Contesto:
@@ -109,7 +132,8 @@ def _stato(data: date, oggi: date) -> tuple[str, int]:
 def cure_pianta(db: Session, pianta: Pianta, ctx: Contesto) -> CurePianta:
     oggi = ctx.giorno
     specie = dati_specie(pianta)
-    stanza = dati_stanza(pianta)
+    valutazione = valuta_luce(pianta, oggi)
+    stanza = dati_stanza(pianta, valutazione.ricevuta)
     piano = motore.calcola_piano(specie, stanza, ctx, pianta.vaso_cm)
     ultime = ultime_attivita(db, pianta.id)
     aggiunta = _data_locale_creazione(pianta)
@@ -135,9 +159,10 @@ def cure_pianta(db: Session, pianta: Pianta, ctx: Contesto) -> CurePianta:
             continue
         data = (ultima or aggiunta) + timedelta(days=intervallo.giorni)
         stato, ritardo = _stato(data, oggi)
-        scadenze.append(Scadenza(pianta, tipo, data, ultima, intervallo, stato, ritardo))
+        quantita = quantita_acqua(specie, pianta.vaso_cm, oggi) if tipo is TipoAttivita.ANNAFFIATURA else None
+        scadenze.append(Scadenza(pianta, tipo, data, ultima, intervallo, stato, ritardo, quantita))
 
-    return CurePianta(scadenze, piano.consigli)
+    return CurePianta(scadenze, piano.consigli, valutazione)
 
 
 def scadenze_casa(db: Session, oggi: date, giorni_avanti: int = 0) -> list[Scadenza]:

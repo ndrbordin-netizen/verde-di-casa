@@ -251,6 +251,13 @@ class TestConcimazione:
         i = intervallo_concimazione(DatiSpecie(concime_giorni=20), stanza, Contesto(ESTATE))
         assert i.giorni == 25
 
+    def test_livello_di_luce_calcolato_prevale(self):
+        # Stanza a nord ma luce misurata media: niente correzione; a sud ma luce bassa: sì
+        nord_luminosa = DatiStanza(esposizione="N", luce="media")
+        sud_buia = DatiStanza(esposizione="S", luce="bassa")
+        assert intervallo_concimazione(DatiSpecie(concime_giorni=20), nord_luminosa, Contesto(ESTATE)).giorni == 20
+        assert intervallo_concimazione(DatiSpecie(concime_giorni=20), sud_buia, Contesto(ESTATE)).giorni == 25
+
     def test_prossimo_inizio_stagione(self):
         assert m.prossimo_inizio_stagione(date(2026, 12, 8), ["primavera", "estate"]) == date(2027, 3, 1)
         assert m.prossimo_inizio_stagione(date(2026, 7, 1), ["primavera"]) == date(2027, 3, 1)
@@ -315,14 +322,9 @@ class TestConsigli:
     def test_senza_stanza(self):
         assert "stanza" in consigli(SPECIE, None, Contesto(ESTATE))[0]
 
-    def test_poca_luce_per_pianta_da_luce(self):
-        testo = " ".join(consigli(DatiSpecie(luce="diretta"), DatiStanza(esposizione="N"), Contesto(ESTATE)))
-        assert "molta luce" in testo
-
-    def test_sole_diretto_estivo(self):
-        stanza = DatiStanza(esposizione="S", distanza_finestra="vicino")
-        assert any("sole diretto" in c for c in consigli(DatiSpecie(luce="media"), stanza, Contesto(ESTATE)))
-        assert not any("sole diretto" in c for c in consigli(DatiSpecie(luce="media"), stanza, Contesto(INVERNO)))
+    def test_la_luce_non_e_tra_i_consigli(self):
+        # La luce ha una sezione sua nella scheda (app/cure/luce.py)
+        assert consigli(DatiSpecie(luce="diretta"), DatiStanza(esposizione="N"), Contesto(ESTATE)) == []
 
     def test_umidita_alta_e_termosifone(self):
         stanza = DatiStanza(esposizione="E", termosifone_vicino=True)

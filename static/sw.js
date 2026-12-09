@@ -4,7 +4,7 @@
 // - API e foto: sempre dalla rete (dati personali e sempre aggiornati).
 // - Notifiche push: mostrate qui anche ad app chiusa; il tocco apre la pagina Oggi.
 
-const VERSIONE_CACHE = "verde-v3";
+const VERSIONE_CACHE = "verde-v4";
 const RISORSE_BASE = [
   "/",
   "/static/css/app.css",

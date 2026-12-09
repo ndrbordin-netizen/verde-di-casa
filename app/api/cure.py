@@ -2,18 +2,20 @@
 
 from datetime import date, timedelta
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.piante import pianta_o_404
 from app.auth import richiede_login
-from app.cure import pianificatore
+from app.cure import luce, pianificatore
 from app.cure.calendario import stagione
 from app.cure.motore import Intervallo, TipoAttivita
 from app.db import get_db
 from app.modelli import Attivita
+from app.servizi import luce_foto
+from app.servizi.foto import ErroreFoto
 from app.servizi.tempo import oggi as oggi_locale
 
 router = APIRouter(prefix="/api", tags=["cure"], dependencies=[Depends(richiede_login)])
@@ -50,6 +52,9 @@ def _scadenza_json(s: pianificatore.Scadenza, con_pianta: bool = True) -> dict:
         "giorni_ritardo": s.giorni_ritardo,
         "intervallo": _intervallo_json(s.intervallo),
     }
+    if s.tipo is TipoAttivita.ANNAFFIATURA:
+        q = s.quantita
+        dati["quantita"] = {"ml": q.ml, "testo": q.testo, "metodo": q.metodo} if q else None
     if con_pianta:
         p = s.pianta
         dati["pianta"] = {"id": p.id, "nome": p.nome, "foto": p.foto,
@@ -108,7 +113,50 @@ def cure_della_pianta(pianta_id: int, db: Session = Depends(get_db)):
         "meteo_disponibile": ctx.previsioni is not None,
         "scadenze": [_scadenza_json(s, con_pianta=False) for s in cure.scadenze],
         "consigli": cure.consigli,
+        "luce": luce_json(cure.luce, pianta),
     }
+
+
+def luce_json(v, pianta) -> dict:
+    """Valutazione della luce nel punto della pianta, per la scheda."""
+    return {
+        "ricevuta": v.ricevuta,
+        "voluta": v.voluta,
+        "origine": v.origine,
+        "esito": v.esito,
+        "messaggio": v.messaggio,
+        "lux": v.lux,
+        "misurata_il": pianta.luce_misurata_il.isoformat() if pianta.luce_misurata_il else None,
+        "stima": (luce.stima_da_posizione(pianta.stanza.esposizione, pianificatore.distanza_pianta(pianta) or "medio",
+                                          pianta.schermatura or "nessuna") if pianta.stanza else None),
+    }
+
+
+@router.post("/piante/{pianta_id}/luce")
+async def misura_luce(pianta_id: int, file: UploadFile = File(...), db: Session = Depends(get_db)):
+    """Misura la luce da una foto di un foglio bianco messo al posto della pianta.
+    La foto non viene salvata."""
+    pianta = pianta_o_404(db, pianta_id)
+    try:
+        misura = luce_foto.misura(await file.read())
+    except ErroreFoto as errore:
+        raise HTTPException(422, str(errore)) from errore
+    oggi = oggi_locale()
+    pianta.lux_misurati = round(misura.lux)
+    pianta.luce_misurata_il = oggi
+    db.commit()
+    valutazione = pianificatore.valuta_luce(pianta, oggi)
+    return {**luce_json(valutazione, pianta), "avvisi": misura.avvisi}
+
+
+@router.delete("/piante/{pianta_id}/luce")
+def cancella_misura_luce(pianta_id: int, db: Session = Depends(get_db)):
+    """Torna alla stima dalla posizione."""
+    pianta = pianta_o_404(db, pianta_id)
+    pianta.lux_misurati = None
+    pianta.luce_misurata_il = None
+    db.commit()
+    return luce_json(pianificatore.valuta_luce(pianta, oggi_locale()), pianta)
 
 
 @router.get("/piante/{pianta_id}/attivita")

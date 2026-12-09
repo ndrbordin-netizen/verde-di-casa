@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 Esposizione = Literal["N", "S", "E", "O"]
 Distanza = Literal["vicino", "medio", "lontano"]
 Umidita = Literal["secca", "normale", "umida"]
+Schermatura = Literal["nessuna", "tenda", "ostacolo"]
 
 
 class Schema(BaseModel):
@@ -129,6 +130,8 @@ class PiantaIn(Schema):
     terriccio: str | None = Field(default=None, max_length=120)
     note: str | None = None
     attiva: bool = True
+    distanza_finestra: Distanza | None = None   # None = come la stanza
+    schermatura: Schermatura = "nessuna"
 
     @field_validator("nome")
     @classmethod
@@ -150,11 +153,14 @@ class StanzaBreve(Schema):
     id: int
     nome: str
     esposizione: str
+    distanza_finestra: str
 
 
 class PiantaOut(PiantaIn):
     id: int
     foto: str | None = None
+    lux_misurati: int | None = None
+    luce_misurata_il: date | None = None
     creata_il: datetime
     specie: SpecieBreve
     stanza: StanzaBreve | None = None

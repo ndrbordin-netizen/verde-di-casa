@@ -2,6 +2,7 @@
 
 export const ESPOSIZIONI = { N: "Nord", S: "Sud", E: "Est", O: "Ovest" };
 export const DISTANZE = { vicino: "Vicino alla finestra", medio: "A media distanza", lontano: "Lontano dalla finestra" };
+export const SCHERMATURE = { nessuna: "Niente", tenda: "Tenda chiara", ostacolo: "Palazzo, balcone o alberi" };
 export const UMIDITA = { secca: "Più secca del resto della casa", normale: "Come il resto della casa", umida: "Più umida del resto della casa" };
 
 const GIORNI = ["dom", "lun", "mar", "mer", "gio", "ven", "sab"];

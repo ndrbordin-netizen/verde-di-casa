@@ -17,6 +17,12 @@ in cui c'è qualcosa da fare.
   scritte nel codice e testate, senza AI. Partono dalla scheda e si correggono per stagione,
   temperatura e umidità di casa, esposizione, termosifone, umidità, vaso e meteo dei giorni precedenti.
   Ogni correzione ha una spiegazione leggibile nell'app.
+- **Quanta acqua dare**: per ogni annaffiatura una quantità indicativa (es. "circa 450 ml,
+  2 bicchieri") calcolata da diametro del vaso, tipo di pianta e stagione, con il metodo giusto.
+- **Luce nel punto della pianta**: stimata da esposizione, distanza dalla finestra e tende o
+  ostacoli davanti, oppure misurata con una foto di un foglio bianco (l'app legge i dati di
+  scatto e calcola i lux, senza AI e senza salvare la foto). Confronto con la luce che vuole
+  la specie e consiglio su dove spostarla.
 - **Pagina Oggi**: cure in ritardo, di oggi e dei prossimi giorni, con il tasto *Fatto*
   (annullabile) e i ricontrolli dopo una diagnosi.
 - **Notifiche push** alle 8:00 ora italiana, solo se ci sono cure da fare.

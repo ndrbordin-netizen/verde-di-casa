@@ -36,6 +36,8 @@
             </template>
             <template x-if="!pianta.stanza"><span class="testo-secondario">Nessuna</span></template>
           </dd>
+          <dt x-show="pianta.stanza">Posizione</dt>
+          <dd x-show="pianta.stanza" x-text="testoPosizione()"></dd>
           <dt x-show="pianta.data_acquisto">Acquistata il</dt>
           <dd x-show="pianta.data_acquisto" x-text="dataLunga(pianta.data_acquisto)"></dd>
           <dt x-show="pianta.vaso_cm">Vaso</dt>
@@ -69,6 +71,17 @@
                     <div class="testo-secondario piccolo" x-show="s.intervallo && s.intervallo.sospeso"
                          x-text="s.intervallo && s.intervallo.motivo_sospensione"></div>
                     <div class="testo-secondario piccolo" x-show="s.ultima" x-text="'Ultima volta: ' + dataBreve(s.ultima)"></div>
+                    <template x-if="s.tipo === 'annaffiatura' && s.quantita">
+                      <div class="quantita-acqua">
+                        💧 <strong x-text="s.quantita.testo"></strong>
+                        <button class="bottone-testo piccolo" style="min-height: 0; padding: 0 0.25rem"
+                                @click="apertoMetodo = !apertoMetodo">come?</button>
+                        <p class="testo-secondario piccolo" x-show="apertoMetodo" x-text="s.quantita.metodo"></p>
+                      </div>
+                    </template>
+                    <template x-if="s.tipo === 'annaffiatura' && !s.quantita">
+                      <a class="piccolo" :href="'#/pianta-modulo/' + pianta.id">Indica il diametro del vaso per sapere quanta acqua dare</a>
+                    </template>
                   </div>
                   <div class="azioni-fatto" x-show="s.stato !== 'sospesa'">
                     <button class="bottone primario" @click="fatto(s.tipo)">Fatto</button>
@@ -107,6 +120,67 @@
             <p class="testo-secondario piccolo" x-show="!cure.meteo_disponibile">
               Meteo non disponibile: le date non tengono conto delle previsioni.
             </p>
+          </div>
+        </template>
+      </div>
+
+      <!-- Luce nel punto della pianta -->
+      <div class="scheda" x-show="cure && cure.luce">
+        <template x-if="cure && cure.luce">
+          <div>
+            <div class="riga-spaziata">
+              <h2 style="margin: 0">Luce</h2>
+              <span class="etichetta" :class="{ attenzione: cure.luce.esito === 'poca', grave: cure.luce.esito === 'troppa' }"
+                    x-show="cure.luce.esito !== 'sconosciuta'"
+                    x-text="{ giusta: 'Va bene', poca: 'Poca', troppa: 'Troppo sole' }[cure.luce.esito]"></span>
+            </div>
+
+            <template x-if="cure.luce.ricevuta">
+              <div class="barra-luce" role="img"
+                   :aria-label="'Riceve: ' + LUCE[cure.luce.ricevuta] + '. Vuole: ' + LUCE[cure.luce.voluta]">
+                <div class="scala-luce">
+                  <template x-for="l in LIVELLI_LUCE" :key="l">
+                    <div class="gradino-luce" :class="{ voluto: l === cure.luce.voluta }"></div>
+                  </template>
+                  <span class="segno-luce" :style="'left: ' + (indiceLuce(cure.luce.ricevuta) * 25 + 12.5) + '%'">▲</span>
+                </div>
+                <div class="etichette-luce piccolo testo-secondario">
+                  <span>Poca</span><span>Media</span><span>Intensa</span><span>Sole</span>
+                </div>
+                <p class="piccolo">
+                  ▲ Qui: <strong x-text="LUCE[cure.luce.ricevuta]"></strong>
+                  <span class="testo-secondario" x-show="cure.luce.origine === 'misura'"
+                        x-text="'(misurata il ' + dataBreve(cure.luce.misurata_il || '') + ': circa ' + (cure.luce.lux || 0).toLocaleString('it-IT') + ' lux)'"></span>
+                  <span class="testo-secondario" x-show="cure.luce.origine === 'stima'">(stimata dalla posizione)</span>
+                  <br><span class="riquadro-voluto"></span> Vuole: <strong x-text="LUCE[cure.luce.voluta]"></strong>
+                </p>
+              </div>
+            </template>
+            <p x-text="cure.luce.messaggio"></p>
+            <template x-for="a in avvisiLuce" :key="a"><p class="piccolo avviso-luce" x-text="a"></p></template>
+            <p class="testo-secondario piccolo"
+               x-show="cure.luce.origine === 'misura' && cure.luce.stima && cure.luce.stima !== cure.luce.ricevuta"
+               x-text="'Dalla posizione l\'app avrebbe stimato: ' + LUCE[cure.luce.stima || 'media'].toLowerCase() + '.'"></p>
+
+            <div class="riga" style="margin-top: 0.5rem">
+              <label class="bottone">
+                <span x-text="misuraInCorso ? 'Misura in corso…' : (cure.luce.origine === 'misura' ? '📷 Rifai la misura' : '📷 Misura con una foto')"></span>
+                <input type="file" accept="image/*" @change="misuraLuce" hidden :disabled="misuraInCorso">
+              </label>
+              <button class="bottone-testo piccolo" @click="istruzioniLuce = !istruzioniLuce">come si fa?</button>
+              <button class="bottone-testo piccolo" x-show="cure.luce.origine === 'misura'" @click="cancellaMisura">usa la stima</button>
+            </div>
+            <div class="spiegazione" x-show="istruzioniLuce">
+              <ol class="piccolo">
+                <li>Fallo verso <strong>mezzogiorno</strong> (tra le 10 e le 16), in una giornata normale.</li>
+                <li>Appoggia un <strong>foglio bianco</strong> dove sta la pianta, rivolto verso la finestra come le foglie.</li>
+                <li>Fotografa il foglio con la fotocamera, in modo che <strong>riempia la foto</strong>, senza fare ombra.
+                    Niente flash, zoom o filtri.</li>
+                <li>Caricala qui: l'app legge i dati di scatto e calcola quanta luce arriva. La foto non viene salvata.</li>
+              </ol>
+              <p class="testo-secondario piccolo">La luce cambia con le stagioni: rifai la misura ogni tanto, ad esempio
+                in inverno e in estate.</p>
+            </div>
           </div>
         </template>
       </div>

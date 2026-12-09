@@ -127,6 +127,8 @@ class DatiStanza:
     distanza_finestra: str = "medio"    # vicino | medio | lontano
     termosifone_vicino: bool = False
     umidita: str = "normale"            # secca | normale | umida
+    # Livello di luce nel punto della pianta (vedi app/cure/luce.py); None = non calcolato
+    luce: str | None = None
 
 
 @dataclass
@@ -203,8 +205,13 @@ def _media_massime(contesto: Contesto) -> float | None:
 
 
 def stanza_poco_luminosa(stanza: DatiStanza | None) -> bool:
-    """Esposta a nord oppure lontana dalla finestra."""
-    return stanza is not None and (stanza.esposizione == "N" or stanza.distanza_finestra == "lontano")
+    """Poca luce nel punto della pianta: dal livello calcolato, se c'è, altrimenti
+    stanza esposta a nord oppure pianta lontana dalla finestra."""
+    if stanza is None:
+        return False
+    if stanza.luce is not None:
+        return stanza.luce == "bassa"
+    return stanza.esposizione == "N" or stanza.distanza_finestra == "lontano"
 
 
 def termosifoni_accesi(contesto: Contesto) -> bool:
@@ -423,22 +430,12 @@ def data_rinvaso(specie: DatiSpecie, riferimento: date, oggi: date | None = None
 
 def consigli(specie: DatiSpecie, stanza: DatiStanza | None, contesto: Contesto) -> list[str]:
     elenco: list[str] = []
-    s = stagione(contesto.giorno)
 
     if stanza is None:
         elenco.append("Assegna la pianta a una stanza: le cure verranno adattate alla sua posizione.")
         return elenco
 
-    # Luce insufficiente per piante che vogliono molta luce
-    if specie.luce in ("diretta", "intensa") and stanza_poco_luminosa(stanza):
-        elenco.append("Questa pianta ama molta luce: in questa posizione potrebbe crescere poco o perdere colore. "
-                      "Se puoi, avvicinala a una finestra luminosa.")
-
-    # Sole diretto estivo su piante da luce media o bassa
-    if (specie.luce in ("media", "bassa") and stanza.esposizione in ("S", "O")
-            and stanza.distanza_finestra == "vicino" and s in (Stagione.PRIMAVERA, Stagione.ESTATE)):
-        elenco.append("Il sole diretto attraverso il vetro può bruciare le foglie: filtra la luce con una tenda "
-                      "o allontanala di un metro.")
+    # La luce (poca o sole diretto) ha una sezione sua nella scheda: vedi app/cure/luce.py
 
     # Freddo in casa per piante delicate
     if (specie.temperatura_minima is not None and contesto.temperatura_casa is not None
