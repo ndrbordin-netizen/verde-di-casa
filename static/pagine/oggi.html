@@ -3,64 +3,60 @@
 
   <template x-if="!caricamento && dati">
     <div>
-      <div class="intestazione-oggi">
-        <p class="data-oggi" x-text="dataLunga(dati.data)"></p>
-        <div class="riga">
-          <span class="etichetta" x-show="dati.clima"
-                x-text="dati.clima && `${ICONE_STAGIONI[dati.clima.stagione]} ${STAGIONI[dati.clima.stagione]} · ${dati.clima.temperatura} °C · ${dati.clima.umidita} %`"></span>
-          <span class="etichetta" x-show="!dati.meteo_disponibile">Meteo non disponibile</span>
+      <!-- Testata: anello delle cure fatte oggi, data e clima di casa -->
+      <header class="testata-oggi">
+        <svg class="anello-oggi" viewBox="0 0 96 96" role="img" :aria-label="testoAnello">
+          <circle cx="48" cy="48" r="40" class="anello-traccia"/>
+          <circle cx="48" cy="48" r="40" class="anello-valore" transform="rotate(-90 48 48)"
+                  :stroke-dasharray="`${arcoAnello} 252`" x-show="arcoAnello > 0"/>
+          <text x="48" y="55" text-anchor="middle" x-text="avanzamento.restano ? `${avanzamento.fatte}/${avanzamento.totale}` : '✓'"></text>
+        </svg>
+        <div class="testata-testi">
+          <span class="testo-secondario piccolo" x-text="dataTesta(dati.data)"></span>
+          <h1>Oggi in casa</h1>
+          <span class="testo-secondario piccolo" x-show="dati.clima"
+                x-text="dati.clima && `${STAGIONI[dati.clima.stagione]} · ${dati.clima.temperatura} °C · ${dati.clima.umidita} %`"></span>
+          <span class="testo-secondario piccolo" x-show="!dati.meteo_disponibile">Meteo non disponibile</span>
         </div>
-      </div>
+      </header>
 
       <template x-if="niente">
         <div class="scheda vuoto">
-          <p style="font-size: 2.5rem; margin: 0">🌿</p>
+          <div class="pianta-vuoto" x-html="PIANTA_SVG" aria-hidden="true"></div>
           <p><strong>Tutto a posto per oggi.</strong></p>
           <p class="testo-secondario" x-show="dati.prossimi.length">Qui sotto cosa arriva nei prossimi giorni.</p>
         </div>
       </template>
 
-      <!-- Tre gruppi con la stessa struttura -->
-      <template x-for="gruppo in [
-          { chiave: 'in_ritardo', titolo: 'In ritardo', classe: 'gruppo-ritardo' },
-          { chiave: 'oggi', titolo: 'Da fare oggi', classe: 'gruppo-oggi' },
-          { chiave: 'prossimi', titolo: 'Nei prossimi giorni', classe: 'gruppo-prossimi' }]" :key="gruppo.chiave">
-        <div class="scheda" :class="gruppo.classe" x-show="dati[gruppo.chiave].length">
-          <h2>
-            <span x-text="gruppo.titolo"></span>
-            <span class="conteggio" x-text="dati[gruppo.chiave].length"></span>
-          </h2>
-          <ul class="lista">
-            <template x-for="voce in dati[gruppo.chiave]" :key="voce.pianta.id + voce.tipo">
-              <li :class="{ fatta: fatti[chiave(voce)] }">
-                <a class="miniatura" :href="'#/pianta/' + voce.pianta.id">
-                  <template x-if="voce.pianta.foto"><img :src="fotoUrl(voce.pianta.foto, true)" alt=""></template>
-                  <template x-if="!voce.pianta.foto"><span aria-hidden="true">🌿</span></template>
-                </a>
-                <div class="cresce">
-                  <div><span x-text="TIPI[voce.tipo].icona"></span> <strong x-text="TIPI[voce.tipo].azione"></strong>
-                    <a class="link-pianta" :href="'#/pianta/' + voce.pianta.id" x-text="voce.pianta.nome"></a></div>
-                  <div class="testo-secondario piccolo">
-                    <span x-text="testoScadenza(voce)"></span>
-                    <span x-show="voce.pianta.stanza" x-text="'· ' + voce.pianta.stanza"></span>
-                    <span x-show="voce.intervallo" x-text="voce.intervallo ? '· ogni ' + voce.intervallo.giorni + ' giorni' : ''"></span>
-                  </div>
-                  <div class="piccolo" x-show="voce.quantita" x-text="voce.quantita ? '💧 ' + voce.quantita.testo : ''"></div>
-                </div>
-                <template x-if="!fatti[chiave(voce)]">
-                  <button class="bottone primario" @click="fatto(voce)" :disabled="!!inCorso[chiave(voce)]">Fatto</button>
-                </template>
-                <template x-if="fatti[chiave(voce)]">
-                  <div class="fatto-ok">
-                    <span>✓ Fatto</span>
-                    <button class="bottone-testo piccolo" @click="annulla(voce)">Annulla</button>
-                  </div>
-                </template>
-              </li>
+      <!-- Da fare: prima quelle in ritardo, poi quelle di oggi -->
+      <div class="griglia-cure" x-show="daFare">
+        <template x-for="voce in [...dati.in_ritardo, ...dati.oggi]" :key="voce.pianta.id + voce.tipo">
+          <article class="tessera-cura" :class="{ 'in-ritardo': voce.stato === 'in_ritardo', fatta: fatti[chiave(voce)] }">
+            <div class="tessera-testa">
+              <a class="tessera-foto" :href="'#/pianta/' + voce.pianta.id" :aria-label="voce.pianta.nome">
+                <template x-if="voce.pianta.foto"><img :src="fotoUrl(voce.pianta.foto, true)" alt=""></template>
+                <template x-if="!voce.pianta.foto"><span x-html="PIANTA_SVG"></span></template>
+              </a>
+              <span class="bollino" :class="voce.stato === 'in_ritardo' ? 'ritardo' : 'oggi'" x-text="bollino(voce)"></span>
+            </div>
+            <div class="tessera-testi">
+              <a class="tessera-nome" :href="'#/pianta/' + voce.pianta.id" x-text="voce.pianta.nome"></a>
+              <span class="testo-secondario piccolo" x-text="cosaFare(voce)"></span>
+              <span class="testo-secondario piccolo" x-show="voce.pianta.stanza" x-text="voce.pianta.stanza"></span>
+            </div>
+            <template x-if="!fatti[chiave(voce)]">
+              <button class="bottone tessera-bottone" :class="voce.stato === 'in_ritardo' ? 'primario' : 'contorno'"
+                      @click="fatto(voce)" :disabled="!!inCorso[chiave(voce)]">Fatto</button>
             </template>
-          </ul>
-        </div>
-      </template>
+            <template x-if="fatti[chiave(voce)]">
+              <div class="tessera-fatta">
+                <span>✓ Fatto</span>
+                <button class="bottone-testo piccolo" @click="annulla(voce)">Annulla</button>
+              </div>
+            </template>
+          </article>
+        </template>
+      </div>
 
       <!-- Ricontrolli suggeriti dalle diagnosi AI -->
       <div class="scheda gruppo-ricontrolli" x-show="dati.ricontrolli.length">
@@ -73,16 +69,16 @@
             <li :class="{ fatta: ricontrolliFatti[r.diagnosi_id] }">
               <a class="miniatura" :href="'#/diagnosi/' + r.pianta.id + '/' + r.diagnosi_id">
                 <template x-if="r.pianta.foto"><img :src="fotoUrl(r.pianta.foto, true)" alt=""></template>
-                <template x-if="!r.pianta.foto"><span aria-hidden="true">🌿</span></template>
+                <template x-if="!r.pianta.foto"><span x-html="PIANTA_SVG" aria-hidden="true"></span></template>
               </a>
               <div class="cresce">
-                <div>🩺 <strong>Ricontrolla</strong>
+                <div><strong>Ricontrolla</strong>
                   <a class="link-pianta" :href="'#/diagnosi/' + r.pianta.id + '/' + r.diagnosi_id" x-text="r.pianta.nome"></a></div>
                 <div class="piccolo" x-show="r.cosa" x-text="r.cosa"></div>
                 <div class="testo-secondario piccolo" x-text="testoRicontrollo(r)"></div>
               </div>
               <template x-if="!ricontrolliFatti[r.diagnosi_id]">
-                <button class="bottone" @click="ricontrollata(r)">Fatto</button>
+                <button class="bottone contorno" @click="ricontrollata(r)">Fatto</button>
               </template>
               <template x-if="ricontrolliFatti[r.diagnosi_id]"><div class="fatto-ok"><span>✓ Fatto</span></div></template>
             </li>
@@ -90,7 +86,32 @@
         </ul>
       </div>
 
-      <p class="testo-secondario piccolo" style="text-align: center">
+      <!-- Nei prossimi giorni: solo da vedere, niente tasto -->
+      <template x-if="dati.prossimi.length">
+        <div>
+          <h2 class="titolo-sezione">Nei prossimi giorni</h2>
+          <div class="griglia-cure">
+            <template x-for="voce in dati.prossimi" :key="voce.pianta.id + voce.tipo">
+              <a class="tessera-cura prossima" :href="'#/pianta/' + voce.pianta.id">
+                <div class="tessera-testa">
+                  <span class="tessera-foto">
+                    <template x-if="voce.pianta.foto"><img :src="fotoUrl(voce.pianta.foto, true)" alt=""></template>
+                    <template x-if="!voce.pianta.foto"><span x-html="PIANTA_SVG"></span></template>
+                  </span>
+                  <span class="bollino neutro" x-text="quando(voce.data)"></span>
+                </div>
+                <div class="tessera-testi">
+                  <strong class="tessera-nome" x-text="voce.pianta.nome"></strong>
+                  <span class="testo-secondario piccolo" x-text="cosaFare(voce)"></span>
+                  <span class="testo-secondario piccolo" x-text="dataBreve(voce.data)"></span>
+                </div>
+              </a>
+            </template>
+          </div>
+        </div>
+      </template>
+
+      <p class="testo-secondario piccolo nota-oggi">
         Le date tengono conto di stagione, clima di casa, stanza e meteo. Tocca una pianta per vedere perché.
       </p>
     </div>

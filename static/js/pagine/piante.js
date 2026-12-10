@@ -1,10 +1,11 @@
 // Pagina "Le mie piante": elenco a schede con filtro per stanza.
 
 import { api } from "../api.js";
-import { fotoUrl } from "../utili.js";
+import { PIANTA_SVG, fotoUrl } from "../utili.js";
 
 export function paginaPiante() {
   return {
+    PIANTA_SVG,
     fotoUrl,
     caricamento: true,
     piante: [],

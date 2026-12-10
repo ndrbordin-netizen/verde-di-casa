@@ -136,14 +136,16 @@ def test_pagina_oggi(client_loggato):
     ritardo = [(x["pianta"]["nome"], x["tipo"]) for x in oggi["in_ritardo"]]
     assert sorted(ritardo) == [("Annaffiare", "annaffiatura"), ("Annaffiare", "controllo")]
     assert all(x["giorni_ritardo"] == 4 for x in oggi["in_ritardo"])
-    assert oggi["oggi"] == []
+    assert oggi["oggi"] == [] and oggi["fatte_oggi"] == 0
     assert all(x["pianta"]["id"] != b["id"] for x in oggi["in_ritardo"] + oggi["oggi"] + oggi["prossimi"])
 
     # Fatto tutto: la pagina si svuota
     for tipo in ("annaffiatura", "controllo"):
         client_loggato.post(f"/api/piante/{a['id']}/attivita", json={"tipo": tipo})
+    client_loggato.post(f"/api/piante/{a['id']}/attivita", json={"tipo": "controllo"})  # doppione: conta una volta
     oggi = client_loggato.get("/api/oggi").json()
     assert oggi["in_ritardo"] == [] and oggi["oggi"] == []
+    assert oggi["fatte_oggi"] == 2
 
 
 def test_clima_predefinito_neutro(client_loggato):

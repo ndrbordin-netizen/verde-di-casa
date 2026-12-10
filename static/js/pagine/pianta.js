@@ -7,14 +7,14 @@ import { STATI_SALUTE } from "./diagnosi.js";
 // Livelli di luce dal più scuro al più luminoso (come in app/cure/luce.py)
 const LIVELLI_LUCE = ["bassa", "media", "intensa", "diretta"];
 import {
-  DISTANZE, ESPOSIZIONI, LUCE, SCHERMATURE, STAGIONI, TIPI, UMIDITA_SPECIE,
+  DISTANZE, ESPOSIZIONI, LUCE, PIANTA_SVG, SCHERMATURE, STAGIONI, TIPI, UMIDITA_SPECIE,
   dataBreve, dataLunga, fotoUrl, oggiIso, quando, testoTossicita,
 } from "../utili.js";
 
 export function paginaPianta() {
   return {
     STATI_SALUTE, LUCE, UMIDITA_SPECIE, STAGIONI, ESPOSIZIONI, DISTANZE, SCHERMATURE, TIPI, LIVELLI_LUCE,
-    fotoUrl, dataLunga, dataBreve, quando, testoTossicita, oggiIso,
+    PIANTA_SVG, fotoUrl, dataLunga, dataBreve, quando, testoTossicita, oggiIso,
     caricamento: true,
     pianta: null,
     specie: null,

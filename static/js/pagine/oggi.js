@@ -1,13 +1,16 @@
 // Pagina "Oggi": attività in ritardo, di oggi e dei prossimi giorni, con il tasto "Fatto".
 
 import { api } from "../api.js";
-import { ICONE_STAGIONI, STAGIONI, TIPI, dataBreve, dataLunga, fotoUrl, quando } from "../utili.js";
+import { MESI_LUNGHI, PIANTA_SVG, STAGIONI, TIPI, dataBreve, fotoUrl, quando } from "../utili.js";
+
+const NOMI_BREVI = { annaffiatura: "Acqua", concimazione: "Concime", controllo: "Controllo foglie", rinvaso: "Rinvaso" };
+const GIORNI = ["Domenica", "Lunedì", "Martedì", "Mercoledì", "Giovedì", "Venerdì", "Sabato"];
+const CIRCONFERENZA = 251.3; // anello di raggio 40
 
 export function paginaOggi() {
   return {
-    STAGIONI,
-    ICONE_STAGIONI,
-    TIPI, fotoUrl, dataLunga, dataBreve, quando,
+    STAGIONI, PIANTA_SVG,
+    TIPI, fotoUrl, dataBreve, quando,
     caricamento: true,
     dati: null,
 
@@ -53,6 +56,44 @@ export function paginaOggi() {
 
     get daFare() {
       return this.dati ? this.dati.in_ritardo.length + this.dati.oggi.length : 0;
+    },
+
+    // Anello: cure già fatte oggi (anche prima di aprire la pagina) su tutte quelle del giorno
+    get avanzamento() {
+      if (!this.dati) return { fatte: 0, totale: 0, restano: 0 };
+      const fatteQui = [...this.dati.in_ritardo, ...this.dati.oggi].filter((v) => this.fatti[this.chiave(v)]).length;
+      const restano = this.daFare - fatteQui;
+      const fatte = this.dati.fatte_oggi + fatteQui;
+      return { fatte, totale: fatte + restano, restano };
+    },
+
+    get arcoAnello() {
+      const { fatte, totale } = this.avanzamento;
+      return totale ? Math.round((CIRCONFERENZA * fatte) / totale) : CIRCONFERENZA;
+    },
+
+    get testoAnello() {
+      const { fatte, totale, restano } = this.avanzamento;
+      if (!restano) return "Tutte le cure di oggi sono fatte";
+      return `${fatte} ${fatte === 1 ? "cura fatta" : "cure fatte"} su ${totale}`;
+    },
+
+    // "2026-12-10" → "Giovedì 10 dicembre"
+    dataTesta(iso) {
+      const [a, m, g] = iso.split("-").map(Number);
+      const d = new Date(a, m - 1, g);
+      return `${GIORNI[d.getDay()]} ${g} ${MESI_LUNGHI[m - 1]}`;
+    },
+
+    // "Acqua · circa 450 ml (2 bicchieri)"
+    cosaFare(voce) {
+      const nome = NOMI_BREVI[voce.tipo] || TIPI[voce.tipo].nome;
+      return voce.quantita ? `${nome} · ${voce.quantita.testo}` : nome;
+    },
+
+    bollino(voce) {
+      if (voce.stato === "in_ritardo") return `−${voce.giorni_ritardo} gg`;
+      return "oggi";
     },
 
     // Stato dei tasti, tenuto nel componente e non dentro le voci: le voci arrivano dentro

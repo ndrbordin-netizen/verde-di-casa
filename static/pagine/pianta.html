@@ -6,7 +6,7 @@
       <!-- Foto principale -->
       <div class="foto-principale">
         <template x-if="pianta.foto"><img :src="fotoUrl(pianta.foto)" :alt="pianta.nome"></template>
-        <template x-if="!pianta.foto"><span class="segnaposto-foto grande" aria-hidden="true">🌿</span></template>
+        <template x-if="!pianta.foto"><span class="segnaposto-foto grande" aria-hidden="true" x-html="PIANTA_SVG"></span></template>
         <label class="bottone bottone-su-foto">
           <span x-text="caricamentoFoto ? 'Caricamento…' : (pianta.foto ? 'Cambia foto' : 'Aggiungi foto')"></span>
           <input type="file" accept="image/*" @change="cambiaFoto" hidden>

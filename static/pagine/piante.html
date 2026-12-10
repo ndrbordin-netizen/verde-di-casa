@@ -27,7 +27,7 @@
       <a class="scheda-pianta" :href="'#/pianta/' + p.id" :class="{ inattiva: !p.attiva }">
         <div class="foto-quadrata">
           <template x-if="p.foto"><img :src="fotoUrl(p.foto, true)" :alt="p.nome" loading="lazy"></template>
-          <template x-if="!p.foto"><span class="segnaposto-foto" aria-hidden="true">🌿</span></template>
+          <template x-if="!p.foto"><span class="segnaposto-foto" aria-hidden="true" x-html="PIANTA_SVG"></span></template>
         </div>
         <div class="testo-scheda">
           <strong x-text="p.nome"></strong>

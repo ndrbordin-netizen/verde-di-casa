@@ -7,7 +7,7 @@ export const UMIDITA = { secca: "Più secca del resto della casa", normale: "Com
 
 const GIORNI = ["dom", "lun", "mar", "mer", "gio", "ven", "sab"];
 const MESI = ["gen", "feb", "mar", "apr", "mag", "giu", "lug", "ago", "set", "ott", "nov", "dic"];
-const MESI_LUNGHI = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio",
+export const MESI_LUNGHI = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio",
   "agosto", "settembre", "ottobre", "novembre", "dicembre"];
 
 // "2026-12-08" → Date locale (senza slittamenti di fuso orario)
@@ -107,3 +107,9 @@ export function meseAnno(iso) {
 export function giorniTra(a, b) {
   return Math.round((daIso(b) - daIso(a)) / 86400000);
 }
+
+// Pianta disegnata, al posto della foto quando la pianta non ne ha una
+export const PIANTA_SVG =
+  '<svg viewBox="0 0 44 48" aria-hidden="true"><path d="M22 30C20 18 10 10 4 12c2 10 10 16 18 18z" fill="#4FBF73"/>' +
+  '<path d="M22 30c2-14 12-22 18-20-2 12-10 18-18 20z" fill="#8EE29E"/><path d="M22 30c-2-12 2-22 6-26 4 8 2 18-6 26z" fill="#2F9A55"/>' +
+  '<path d="M12 32h20l-3 16H15z" fill="#EBC2A6"/></svg>';

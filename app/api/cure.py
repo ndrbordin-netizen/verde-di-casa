@@ -83,6 +83,12 @@ def _clima_json(ctx) -> dict:
     return {"stagione": stagione(ctx.giorno).value, "temperatura": ctx.temperatura_casa, "umidita": ctx.umidita_casa}
 
 
+def _fatte_il(db: Session, giorno: date) -> int:
+    """Quante cure diverse (pianta + tipo) sono state registrate in quel giorno."""
+    righe = db.execute(select(Attivita.pianta_id, Attivita.tipo).where(Attivita.data == giorno).distinct()).all()
+    return len(righe)
+
+
 @router.get("/oggi")
 def pagina_oggi(db: Session = Depends(get_db)):
     oggi = oggi_locale()
@@ -95,6 +101,8 @@ def pagina_oggi(db: Session = Depends(get_db)):
         "in_ritardo": [_scadenza_json(s) for s in scadenze if s.stato == "in_ritardo"],
         "oggi": [_scadenza_json(s) for s in scadenze if s.stato == "oggi"],
         "prossimi": [_scadenza_json(s) for s in scadenze if s.stato == "prossima"],
+        # Cure già segnate come fatte oggi: servono all'anello di avanzamento della pagina
+        "fatte_oggi": _fatte_il(db, oggi),
         # Ricontrolli suggeriti dalle diagnosi AI (scaduti, di oggi e dei prossimi giorni)
         "ricontrolli": [_ricontrollo_json(r) for r in pianificatore.ricontrolli_casa(db, oggi, GIORNI_PROSSIMI)],
     }

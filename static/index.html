@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Verde di Casa</title>
   <meta name="description" content="Le cure delle piante di casa, adattate alla tua casa">
-  <meta name="theme-color" content="#2f6b3a">
+  <meta name="theme-color" content="#f3f8ef">
   <!-- iPhone: app a schermo intero dalla schermata Home -->
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
@@ -46,7 +46,7 @@
 
     <!-- App -->
     <template x-if="stato === 'app'">
-      <div class="guscio" :class="{ 'senza-barre': sezione === 'benvenuto' }">
+      <div class="guscio" :class="{ 'senza-barre': sezione === 'benvenuto', 'pagina-oggi': sezione === 'oggi' }">
         <header class="barra-alta">
           <h1 x-text="titolo"></h1>
         </header>
