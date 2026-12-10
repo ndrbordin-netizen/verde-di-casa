@@ -4,7 +4,7 @@
 // - API e foto: sempre dalla rete (dati personali e sempre aggiornati).
 // - Notifiche push: mostrate qui anche ad app chiusa; il tocco apre la pagina Oggi.
 
-const VERSIONE_CACHE = "verde-v6";
+const VERSIONE_CACHE = "verde-v7";
 const RISORSE_BASE = [
   "/",
   "/static/css/app.css",
@@ -16,7 +16,11 @@ const RISORSE_BASE = [
 
 self.addEventListener("install", (evento) => {
   evento.waitUntil(
-    caches.open(VERSIONE_CACHE).then((cache) => cache.addAll(RISORSE_BASE)).then(() => self.skipWaiting())
+    caches
+      .open(VERSIONE_CACHE)
+      // cache: "reload" scavalca la cache del browser: si salvano sempre i file appena pubblicati
+      .then((cache) => cache.addAll(RISORSE_BASE.map((u) => new Request(u, { cache: "reload" }))))
+      .then(() => self.skipWaiting())
   );
 });
 
@@ -38,8 +42,10 @@ self.addEventListener("fetch", (evento) => {
   if (richiesta.method !== "GET" || url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/api/") || url.pathname === "/health") return;
 
+  // I file statici vanno sempre ricontrollati col server (304 se non sono cambiati)
+  const daScaricare = url.pathname.startsWith("/static/") ? new Request(richiesta, { cache: "no-cache" }) : richiesta;
   evento.respondWith(
-    fetch(richiesta)
+    fetch(daScaricare)
       .then((risposta) => {
         if (risposta.ok) {
           const copia = risposta.clone();
