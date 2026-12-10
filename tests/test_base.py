@@ -20,6 +20,15 @@ def test_pagina_principale_e_pwa(client):
     assert client.get("/static/js/vendor/alpine.min.js").status_code == 200
 
 
+def test_statici_sempre_ricontrollati(client):
+    # CSS e JS vanno ricontrollati a ogni apertura, se no dopo un aggiornamento il browser
+    # mescola un CSS vecchio con le pagine nuove
+    css = client.get("/static/css/app.css")
+    assert css.headers["cache-control"] == "no-cache"
+    non_cambiato = client.get("/static/css/app.css", headers={"if-none-match": css.headers["etag"]})
+    assert non_cambiato.status_code == 304
+
+
 def test_stato_iniziale_non_loggato(client):
     r = client.get("/api/auth/stato")
     assert r.json() == {"loggato": False, "password_configurata": True}

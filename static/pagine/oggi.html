@@ -5,9 +5,9 @@
     <div>
       <!-- Testata: anello delle cure fatte oggi, data e clima di casa -->
       <header class="testata-oggi">
-        <svg class="anello-oggi" viewBox="0 0 96 96" role="img" :aria-label="testoAnello">
-          <circle cx="48" cy="48" r="40" class="anello-traccia"/>
-          <circle cx="48" cy="48" r="40" class="anello-valore" transform="rotate(-90 48 48)"
+        <svg class="anello-oggi" width="96" height="96" viewBox="0 0 96 96" role="img" :aria-label="testoAnello">
+          <circle cx="48" cy="48" r="40" class="anello-traccia" fill="none" stroke="#e2eddc" stroke-width="10"/>
+          <circle cx="48" cy="48" r="40" class="anello-valore" fill="none" stroke="#7cc93e" stroke-width="10" stroke-linecap="round" transform="rotate(-90 48 48)"
                   :stroke-dasharray="`${arcoAnello} 252`" x-show="arcoAnello > 0"/>
           <text x="48" y="55" text-anchor="middle" x-text="avanzamento.restano ? `${avanzamento.fatte}/${avanzamento.totale}` : '✓'"></text>
         </svg>

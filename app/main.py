@@ -106,4 +106,18 @@ def index():
     return FileResponse(CARTELLA_STATIC / "index.html", headers={"Cache-Control": "no-cache"})
 
 
-app.mount("/static", StaticFiles(directory=CARTELLA_STATIC), name="static")
+class StaticiDaRicontrollare(StaticFiles):
+    """File statici con "no-cache": il browser li tiene, ma a ogni apertura chiede se sono cambiati.
+
+    Senza, Safari può usare a lungo un CSS o un JS vecchio insieme alle pagine nuove (che
+    l'app scarica sempre fresche) e l'interfaccia si rompe dopo un aggiornamento. Se il file
+    non è cambiato il server risponde 304, senza riscaricarlo.
+    """
+
+    def file_response(self, *args, **kwargs):
+        risposta = super().file_response(*args, **kwargs)
+        risposta.headers["Cache-Control"] = "no-cache"
+        return risposta
+
+
+app.mount("/static", StaticiDaRicontrollare(directory=CARTELLA_STATIC), name="static")

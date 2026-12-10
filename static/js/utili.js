@@ -110,6 +110,6 @@ export function giorniTra(a, b) {
 
 // Pianta disegnata, al posto della foto quando la pianta non ne ha una
 export const PIANTA_SVG =
-  '<svg viewBox="0 0 44 48" aria-hidden="true"><path d="M22 30C20 18 10 10 4 12c2 10 10 16 18 18z" fill="#4FBF73"/>' +
+  '<svg width="64" height="70" viewBox="0 0 44 48" aria-hidden="true"><path d="M22 30C20 18 10 10 4 12c2 10 10 16 18 18z" fill="#4FBF73"/>' +
   '<path d="M22 30c2-14 12-22 18-20-2 12-10 18-18 20z" fill="#8EE29E"/><path d="M22 30c-2-12 2-22 6-26 4 8 2 18-6 26z" fill="#2F9A55"/>' +
   '<path d="M12 32h20l-3 16H15z" fill="#EBC2A6"/></svg>';
