@@ -17,7 +17,10 @@ OGGI = date(2026, 12, 8)
 
 @pytest.fixture(autouse=True)
 def oggi_fisso(monkeypatch):
+    from app.api import cure
+
     monkeypatch.setattr(tempo, "oggi", lambda: OGGI)
+    monkeypatch.setattr(cure, "oggi_locale", lambda: OGGI)  # la pagina Oggi importa la funzione per nome
 
 
 @pytest.fixture
