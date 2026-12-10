@@ -259,11 +259,11 @@ punta ancora all'IP della VPS o una porta è chiusa.
 ### 6. Installa l'app sul telefono
 
 - **iPhone (iOS 16.4 o successivo)**: apri il dominio in **Safari**, tocca *Condividi* →
-  *Aggiungi alla schermata Home*. Apri Verde di Casa **dall'icona**, entra, tocca **Altro** in
+  *Aggiungi alla schermata Home*. Apri Verde di Casa **dall'icona**, entra, tocca **Impostazioni** in
   basso e, nella sezione *Notifiche*, **Attiva le notifiche**. Su iPhone le notifiche funzionano
   solo dall'app aggiunta alla schermata Home, non da Safari.
 - **Android**: apri il dominio in Chrome, menu ⋮ → *Installa app* (o *Aggiungi a schermata
-  Home*), poi attiva le notifiche da **Altro** come sopra.
+  Home*), poi attiva le notifiche da **Impostazioni** come sopra.
 
 Con **Invia una prova** controlli subito che le notifiche arrivino. Ogni dispositivo va
 attivato una volta; l'elenco dei dispositivi iscritti è nella stessa sezione.

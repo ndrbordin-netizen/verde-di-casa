@@ -19,7 +19,7 @@ const MENU = [
   { percorso: "oggi", etichetta: "Oggi", titolo: "Oggi", icona: ICONE.oggi },
   { percorso: "piante", etichetta: "Piante", titolo: "Le mie piante", icona: ICONE.piante },
   { percorso: "casa", etichetta: "Casa", titolo: "La mia casa", icona: ICONE.casa },
-  { percorso: "impostazioni", etichetta: "Altro", titolo: "Impostazioni", icona: ICONE.altro },
+  { percorso: "impostazioni", etichetta: "Impostazioni", titolo: "Impostazioni", icona: ICONE.altro },
 ];
 
 // Sotto-pagine: quale voce del menu resta evidenziata
